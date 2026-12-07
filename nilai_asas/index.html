@@ -1,0 +1,297 @@
+<!doctype html>
+<html lang="id" class="h-full">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hasil ASAS Informatika Kelas 8 Semester 1 - SMPN 1 Ciamis</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/d338eaf93e6f47e0.element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Plus Jakarta Sans', sans-serif; }
+    body { box-sizing: border-box; }
+    .gradient-bg { background: linear-gradient(135deg,#667eea 0%,#764ba2 25%,#f093fb 50%,#4facfe 75%,#00f2fe 100%); background-size: 400% 400%; animation: gshift 15s ease infinite; }
+    @keyframes gshift { 0%,100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+    .card-glass { background: rgba(255,255,255,.15); backdrop-filter: blur(20px); border: 2px solid rgba(255,255,255,.3); }
+    .btn-glow { box-shadow: 0 0 30px rgba(249,93,251,.6), 0 0 60px rgba(79,172,254,.4); transition: all .3s ease; }
+    .btn-glow:hover { transform: translateY(-2px); }
+    .btn-glow:disabled { opacity: .6; cursor: wait; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(20px); } to { opacity:1; transform:none; } }
+    .animate-in { animation: fadeIn .6s ease forwards; }
+    @keyframes pglow { 0%,100% { box-shadow: 0 0 20px rgba(249,93,251,.5); } 50% { box-shadow: 0 0 30px rgba(249,93,251,.8); } }
+    .pulse-glow { animation: pglow 2s ease-in-out infinite; }
+    @keyframes bounce2 { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+    .icon-bounce { animation: bounce2 2s ease-in-out infinite; }
+    @keyframes rise { to { transform: translateY(-100vh) translateX(30px) scale(.8); opacity: 0; } }
+    @keyframes fall { to { transform: translateY(105vh) rotate(360deg); opacity: 0; } }
+    @keyframes pop { to { transform: scale(0) translateY(50px); opacity: 0; } }
+    .fx { position: fixed; pointer-events: none; z-index: 50; }
+  </style>
+  <script src="/_sdk/e746cd90acb29547.data_sdk.js"></script>
+</head>
+<body class="h-full">
+  <div id="app" class="h-full w-full gradient-bg overflow-auto flex items-center justify-center p-4">
+
+    <!-- Login -->
+    <div id="login-screen" class="w-full max-w-md animate-in">
+      <div class="text-center mb-8">
+        <div class="w-20 h-20 mx-auto mb-6 rounded-2xl bg-gradient-to-br from-pink-400 to-purple-500 flex items-center justify-center pulse-glow">
+          <i data-lucide="graduation-cap" class="w-10 h-10 text-white icon-bounce"></i>
+        </div>
+        <h1 class="text-4xl font-extrabold text-white mb-2" id="main-title">Hasil ASAS Informatika Kelas 8 Semester 1</h1>
+        <p class="text-white/80 text-base font-semibold">Kelas 8 • Semester 1 • TA 2026/2027</p>
+        <p class="text-white/60 text-sm mt-2">SMPN 1 Ciamis</p>
+      </div>
+      <div class="card-glass rounded-3xl p-8 shadow-2xl">
+        <div class="flex items-center justify-center mb-6 gap-2">
+          <i data-lucide="lock" class="w-5 h-5 text-white/70"></i>
+          <label for="nisn-input" class="text-sm font-bold text-white/90">Masukkan NISN Kamu</label>
+        </div>
+        <input id="nisn-input" type="text" inputmode="numeric" placeholder="Contoh: 0012345678" class="w-full px-4 py-4 rounded-xl bg-white/20 border-2 border-white/40 text-white placeholder-white/50 focus:outline-none focus:border-white focus:ring-2 focus:ring-white/30 transition backdrop-blur-sm">
+        <button id="login-btn" onclick="handleLogin()" class="w-full mt-6 py-4 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 text-white font-bold transition btn-glow flex items-center justify-center gap-2 text-lg">
+          <i data-lucide="arrow-right" class="w-5 h-5"></i> Lihat Nilai Ku
+        </button>
+        <p id="error-msg" class="text-red-100 text-sm mt-4 text-center hidden bg-red-500/30 py-2 px-3 rounded-lg border border-red-400/50"></p>
+        <p id="loading-msg" class="text-white/80 text-sm mt-4 text-center hidden flex items-center justify-center gap-2"><i data-lucide="loader" class="w-4 h-4 animate-spin"></i> Memuat data...</p>
+      </div>
+    </div>
+
+    <!-- Hasil -->
+    <div id="result-screen" class="w-full max-w-lg hidden animate-in">
+      <div class="card-glass rounded-3xl p-8 shadow-2xl">
+        <div class="flex items-center justify-between mb-8">
+          <h2 class="text-2xl font-bold text-white">📊 Hasil Nilai ASAS</h2>
+          <button onclick="logout()" class="text-white/70 hover:text-white transition text-sm flex items-center gap-2 bg-white/10 px-4 py-2 rounded-lg hover:bg-white/20"><i data-lucide="arrow-left" class="w-4 h-4"></i> Kembali</button>
+        </div>
+        <div class="space-y-4 mb-8">
+          <div class="bg-white/10 rounded-2xl p-4 border border-white/20">
+            <span class="text-white/60 text-sm font-semibold">👤 Nama Lengkap</span>
+            <p id="r-nama" class="text-white font-bold text-lg mt-1"></p>
+          </div>
+          <div class="grid grid-cols-3 gap-3">
+            <div class="bg-white/10 rounded-2xl p-4 border border-white/20 col-span-1">
+              <span class="text-white/60 text-xs font-semibold">🆔 NISN</span>
+              <p id="r-nisn" class="text-white font-bold text-sm mt-1 break-all"></p>
+            </div>
+            <div class="bg-white/10 rounded-2xl p-4 border border-white/20">
+              <span class="text-white/60 text-xs font-semibold">📚 Kelas</span>
+              <p id="r-kelas" class="text-white font-bold text-lg mt-1"></p>
+            </div>
+            <div class="bg-white/10 rounded-2xl p-4 border border-white/20">
+              <span class="text-white/60 text-xs font-semibold">🔢 No. Absen</span>
+              <p id="r-absen" class="text-white font-bold text-lg mt-1"></p>
+            </div>
+          </div>
+          <div class="bg-gradient-to-r from-cyan-500/20 to-blue-500/20 rounded-2xl p-6 border-2 border-cyan-400/50 text-center">
+            <span class="text-white/70 text-sm font-semibold">💻 Nilai ASAS Informatika</span>
+            <p id="r-nilai" class="text-5xl font-extrabold mt-2"></p>
+          </div>
+        </div>
+        <div id="r-status" class="mt-6 p-5 rounded-2xl text-center font-bold text-lg border-2"></div>
+        <div id="r-remedial" class="mt-6 hidden">
+          <a id="remedial-link" href="#" target="_blank" rel="noopener noreferrer" class="block w-full py-4 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white font-bold text-center transition btn-glow">
+            <span class="flex items-center justify-center gap-2 text-lg"><i data-lucide="file-edit" class="w-5 h-5"></i> Ikuti Program Remidial</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ================= KONFIGURASI =================
+    const BATAS_REMEDIAL = 78; // nilai <= 78 -> tampil link remedial
+    const REMEDIAL_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSdf_JRa8ne2z7304_zM0GXln0Mnzn8YOXD-Zv2_NgEz4UZ4tg/viewform?usp=publish-editor';
+    const PESAN_SUSULAN = 'Hubungi Guru untuk Mengikuti Ujian Susulan di Sekolah';
+
+    // Sumber data tunggal: Google Sheets, tab NILAI_ASAS_2627
+    const SHEET_ID = '1cs2VHjOEDeyw_iO6-X-LCkV9ncBRrLBN6lZHf5Va_o8';
+    const SHEET_GID = '227832868';
+    // Jika memakai "Publish to web", tempel link CSV-nya di sini (kosongkan jika tidak)
+    const CSV_URL_OVERRIDE = '';
+
+    const DATA_URL = CSV_URL_OVERRIDE ||
+      `https://docs.google.com/spreadsheets/d/e/2PACX-1vQMuUNzuZ8xYxy6uQVfLpwDpGZKFW_rkf4nvl6LOayjoGkbozIkMU4Q3UyBkybHFTWNco_AUVrdMNEk/pub?gid=227832868&single=true&output=csv`;
+
+    // Kolom tetap (sheet punya 2 kolom "NAMA", jadi tidak dideteksi lewat judul):
+    // C=NISN, D=NAMA, E=KLS, F=ABSEN, G=NILAI
+    const COL = { nisn: 2, nama: 3, kelas: 4, absen: 5, nilai: 6 };
+
+    // ================= UTIL =================
+    function parseCSV(t) {
+      const rows = []; let row = [], cur = '', q = false;
+      for (let i = 0; i < t.length; i++) {
+        const c = t[i];
+        if (q) {
+          if (c === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else q = false; }
+          else cur += c;
+        } else if (c === '"') q = true;
+        else if (c === ',') { row.push(cur); cur = ''; }
+        else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; }
+        else cur += c;
+      }
+      if (cur !== '' || row.length) { row.push(cur); rows.push(row); }
+      return rows;
+    }
+    const kelasKey = s => String(s || '').toUpperCase().replace(/VIII/g, '8').replace(/[^A-Z0-9]/g, '');
+    const absenKey = s => { const n = parseInt(String(s || '').replace(/\D/g, ''), 10); return isNaN(n) ? null : n; };
+    const nisnKey = s => String(s || '').replace(/\D/g, '').replace(/^0+/, '');
+    const findCol = (headers, re) => headers.findIndex(h => re.test(String(h).toLowerCase()));
+
+    async function getCSV(url) {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return parseCSV(await res.text());
+    }
+
+    // ================= DATA =================
+    let students = null;
+
+    async function loadData() {
+      if (students) return;
+      const rows = await getCSV(DATA_URL);
+      students = rows.slice(1).map(r => {
+        const nisnRaw = String(r[COL.nisn] || '').replace(/\D/g, '');
+        return {
+          nisn: nisnKey(nisnRaw),
+          nisnAsli: nisnRaw.padStart(10, '0'),
+          nama: (r[COL.nama] || '').trim(),
+          kelas: (r[COL.kelas] || '').trim(),
+          absen: (r[COL.absen] || '').trim(),
+          nilaiRaw: (r[COL.nilai] || '').trim()
+        };
+      }).filter(x => x.nisn && x.nama);
+    }
+
+    // ================= LOGIN =================
+    async function handleLogin() {
+      const input = nisnKey(document.getElementById('nisn-input').value);
+      const errEl = document.getElementById('error-msg');
+      const loadEl = document.getElementById('loading-msg');
+      const btn = document.getElementById('login-btn');
+      errEl.classList.add('hidden');
+      if (!input) { errEl.textContent = 'Silakan masukkan NISN Anda.'; errEl.classList.remove('hidden'); return; }
+
+      loadEl.classList.remove('hidden'); btn.disabled = true;
+      try {
+        await loadData();
+        const s = students.find(x => x.nisn === input);
+        if (!s) {
+          errEl.textContent = 'NISN tidak ditemukan. Periksa kembali NISN Anda.';
+          errEl.classList.remove('hidden');
+        } else {
+          showResult(s);
+        }
+      } catch (e) {
+        console.error(e);
+        errEl.textContent = 'Gagal memuat data. Coba lagi nanti.';
+        errEl.classList.remove('hidden');
+      }
+      loadEl.classList.add('hidden'); btn.disabled = false;
+    }
+
+    function showResult(s) {
+      document.getElementById('login-screen').classList.add('hidden');
+      document.getElementById('result-screen').classList.remove('hidden');
+      document.getElementById('r-nama').textContent = s.nama;
+      document.getElementById('r-nisn').textContent = s.nisnAsli;
+      document.getElementById('r-kelas').textContent = s.kelas;
+      document.getElementById('r-absen').textContent = s.absen || '-';
+      document.getElementById('remedial-link').href = REMEDIAL_URL;
+
+      const nilaiEl = document.getElementById('r-nilai');
+      const statusEl = document.getElementById('r-status');
+      const remedialEl = document.getElementById('r-remedial');
+      const base = 'mt-6 p-5 rounded-2xl text-center font-bold text-lg border-2 ';
+      const nilai = parseFloat(s.nilaiRaw.replace(',', '.'));
+      remedialEl.classList.add('hidden');
+
+      if (/belum\s*ujian/i.test(s.nilaiRaw)) {
+        nilaiEl.textContent = 'Belum Ujian';
+        nilaiEl.className = 'text-3xl font-extrabold mt-4 text-amber-200';
+        statusEl.className = base + 'bg-gradient-to-r from-amber-500/30 to-yellow-500/30 text-amber-100 border-amber-400/50';
+        statusEl.textContent = '📌 ' + PESAN_SUSULAN;
+      } else if (isNaN(nilai)) {
+        nilaiEl.textContent = '-';
+        nilaiEl.className = 'text-5xl font-extrabold mt-2 text-white/70';
+        statusEl.className = base + 'bg-white/10 text-white border-white/30';
+        statusEl.textContent = '🔍 Nilai belum tersedia. Silakan hubungi guru Informatika.';
+      } else if (nilai <= BATAS_REMEDIAL) {
+        nilaiEl.textContent = nilai;
+        nilaiEl.className = 'text-5xl font-extrabold mt-2 text-orange-300';
+        statusEl.className = base + 'bg-gradient-to-r from-orange-500/30 to-red-500/30 text-orange-200 border-orange-400/50';
+        statusEl.innerHTML = '⚡ BELUM TUNTAS ⚡<br><span class="text-sm mt-2 block">Jangan khawatir, ikuti program remidial yuk!</span>';
+        remedialEl.classList.remove('hidden');
+      } else {
+        nilaiEl.textContent = nilai;
+        nilaiEl.className = 'text-5xl font-extrabold mt-2 text-emerald-300';
+        statusEl.className = base + 'bg-gradient-to-r from-emerald-500/30 to-teal-500/30 text-emerald-200 border-emerald-400/50';
+        statusEl.innerHTML = '✨ TUNTAS ALHAMDULILLAH! ✨';
+        celebrate();
+      }
+      lucide.createIcons();
+    }
+
+    // ================= EFEK PERAYAAN =================
+    function celebrate() {
+      const colors = ['#ff6b6b', '#4ecdc4', '#ffe66d', '#95e1d3', '#f38181', '#aa96da', '#fcbad3', '#a8dadc'];
+      const gold = ['#ffd700', '#ffed4e', '#fff44f', '#ffeb3b'];
+      const rnd = a => a[Math.floor(Math.random() * a.length)];
+      const spawn = (el, ms) => { document.body.appendChild(el); setTimeout(() => el.remove(), ms); };
+
+      for (let i = 0; i < 15; i++) setTimeout(() => { // balon
+        const d = 3 + Math.random() * .5, x = Math.random() * innerWidth;
+        const b = document.createElement('div');
+        b.className = 'fx';
+        b.style.cssText = `left:${x}px;top:80vh;width:30px;height:40px;border-radius:50% 50% 50% 0;background:${rnd(colors)};box-shadow:inset -2px -2px 5px rgba(0,0,0,.2);animation:rise ${d}s ease-in forwards`;
+        spawn(b, d * 1000 + 300);
+      }, i * 80);
+
+      for (let i = 0; i < 60; i++) setTimeout(() => { // confetti
+        const d = 3 + Math.random();
+        const f = document.createElement('div');
+        f.className = 'fx';
+        f.style.cssText = `left:${Math.random() * innerWidth}px;top:-20px;width:12px;height:12px;background:${rnd(colors)};border-radius:${Math.random() > .5 ? '50%' : '0'};animation:fall ${d}s ease-in forwards`;
+        spawn(f, d * 1000 + 300);
+      }, i * 20);
+
+      for (let i = 0; i < 40; i++) setTimeout(() => { // sparkle
+        const g = rnd(gold), s = document.createElement('div');
+        s.className = 'fx';
+        s.style.cssText = `left:${Math.random() * innerWidth}px;top:${Math.random() * innerHeight}px;width:8px;height:8px;border-radius:50%;background:${g};box-shadow:0 0 10px ${g};animation:pop ${1.5 + Math.random()}s ease-out forwards`;
+        spawn(s, 2600);
+      }, i * 50);
+    }
+
+    function logout() {
+      document.getElementById('result-screen').classList.add('hidden');
+      document.getElementById('login-screen').classList.remove('hidden');
+      document.getElementById('nisn-input').value = '';
+    }
+    document.getElementById('nisn-input').addEventListener('keydown', e => { if (e.key === 'Enter') handleLogin(); });
+
+    // ================= ELEMENT SDK =================
+    const defaultConfig = { page_title: 'Hasil ASAS Informatika Kelas 8 Semester 1', primary_color: '#3b82f6', background_color: '#0f172a', text_color: '#ffffff', surface_color: '#1e3a5f', accent_color: '#f59e0b' };
+    if (window.elementSdk) {
+      window.elementSdk.init({
+        defaultConfig,
+        onConfigChange: async (config) => {
+          document.getElementById('main-title').textContent = config.page_title || defaultConfig.page_title;
+        },
+        mapToCapabilities: (config) => ({
+          recolorables: [
+            { get: () => config.background_color || defaultConfig.background_color, set: v => { config.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+            { get: () => config.primary_color || defaultConfig.primary_color, set: v => { config.primary_color = v; window.elementSdk.setConfig({ primary_color: v }); } },
+            { get: () => config.text_color || defaultConfig.text_color, set: v => { config.text_color = v; window.elementSdk.setConfig({ text_color: v }); } }
+          ],
+          borderables: [],
+          fontEditable: { get: () => config.font_family || 'Plus Jakarta Sans', set: v => { config.font_family = v; window.elementSdk.setConfig({ font_family: v }); } },
+          fontSizeable: undefined
+        }),
+        mapToEditPanelValues: (config) => new Map([['page_title', config.page_title || defaultConfig.page_title]])
+      });
+    }
+    lucide.createIcons();
+  </script>
+</body>
+</html>
