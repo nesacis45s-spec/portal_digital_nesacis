@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data Guru - Sistem Administrasi Sekolah</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    body { background-color: #f8fafc; font-family: 'Segoe UI', system-ui, sans-serif; }
+    .card-modern { border: none; border-radius: 14px; box-shadow: 0 2px 10px rgba(15,23,42,.05); }
+  </style>
+</head>
+<body>
+  <nav class="navbar bg-white border-bottom px-4 sticky-top">
+    <div class="d-flex align-items-center gap-3">
+      <a href="../dashboard-admin.html" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-arrow-left me-1"></i>Dashboard Admin
+      </a>
+      <span class="fw-bold text-primary">Manajemen Akun Guru</span>
+    </div>
+    <div class="d-flex gap-2">
+      <label class="btn btn-sm btn-outline-primary mb-0">
+        <i class="bi bi-upload me-1"></i>Impor CSV
+        <input type="file" id="csvFileInput" accept=".csv" class="d-none">
+      </label>
+      <button id="btnExportGuru" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-download me-1"></i>Ekspor CSV
+      </button>
+    </div>
+  </nav>
+
+  <main class="container py-4">
+    <div id="alertBox" class="alert d-none small py-2"></div>
+
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="card card-modern p-4 bg-white">
+          <h6 class="fw-bold text-primary mb-3"><i class="bi bi-person-plus me-2"></i>Tambah Akun Guru</h6>
+          <form id="guruForm">
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Nama Lengkap *</label>
+              <input type="text" id="namaLengkap" class="form-control form-control-sm" required>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">NIP / NUPTK</label>
+              <input type="text" id="nipNuptk" class="form-control form-control-sm" placeholder="-">
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Mata Pelajaran *</label>
+              <input type="text" id="mapel" class="form-control form-control-sm" required>
+            </div>
+            <div class="mb-2">
+              <label class="form-label small fw-semibold">Username *</label>
+              <input type="text" id="username" class="form-control form-control-sm" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Password Awal</label>
+              <input type="password" id="password" class="form-control form-control-sm" placeholder="Default: Guru123!">
+            </div>
+            <button type="submit" class="btn btn-primary btn-sm w-100 fw-semibold">Simpan Akun Guru</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="col-lg-8">
+        <div class="card card-modern p-4 bg-white">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <h6 class="fw-bold text-primary mb-0">Daftar Pengguna</h6>
+            <input type="search" id="searchGuru" class="form-control form-control-sm" style="max-width: 220px;" placeholder="Cari nama/username...">
+          </div>
+          <div class="table-responsive">
+            <table class="table table-hover align-middle small">
+              <thead class="table-light">
+                <tr>
+                  <th>Nama & NIP</th>
+                  <th>Username</th>
+                  <th>Mapel</th>
+                  <th>Status</th>
+                  <th class="text-end">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="guruTableBody">
+                <tr><td colspan="5" class="text-center text-muted py-4">Memuat data...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script>
+    let guruList = [];
+    const user = requireAuth('admin');
+    if (user) loadUsers();
+
+    function showAlert(type, msg) {
+      const el = document.getElementById('alertBox');
+      el.className = `alert alert-${type} small py-2`;
+      el.textContent = msg;
+    }
+
+    async function loadUsers() {
+      const res = await apiCall('admin_get_users');
+      if (!res.success) return showAlert('danger', res.message);
+      guruList = res.data || [];
+      renderUsers(guruList);
+    }
+
+    function renderUsers(list) {
+      const tbody = document.getElementById('guruTableBody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Belum ada data pengguna.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(u => `
+        <tr>
+          <td>
+            <div class="fw-semibold">${u.nama_lengkap}</div>
+            <div class="text-muted" style="font-size:0.75rem;">NIP: ${u.nip_nuptk || '-'} • <span class="text-uppercase">${u.role}</span></div>
+          </td>
+          <td>${u.username}</td>
+          <td>${u.mapel || '-'}</td>
+          <td>
+            <span class="badge ${u.status === 'aktif' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}">${u.status}</span>
+          </td>
+          <td class="text-end text-nowrap">
+            <button class="btn btn-sm btn-outline-primary me-1" title="Toggle Status" onclick="toggleStatus('${u.id}', '${u.status}')">
+              <i class="bi bi-arrow-repeat"></i>
+            </button>
+            ${u.role !== 'admin' ? `
+              <button class="btn btn-sm btn-outline-danger" title="Hapus" onclick="deleteUser('${u.id}')">
+                <i class="bi bi-trash"></i>
+              </button>` : ''}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('guruForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        nama_lengkap: document.getElementById('namaLengkap').value.trim(),
+        nip_nuptk: document.getElementById('nipNuptk').value.trim() || '-',
+        mapel: document.getElementById('mapel').value.trim(),
+        username: document.getElementById('username').value.trim(),
+        password: document.getElementById('password').value || 'Guru123!',
+        role: 'guru'
+      };
+      const res = await apiCall('admin_save_user', { payload });
+      showAlert(res.success ? 'success' : 'danger', res.message);
+      if (res.success) {
+        e.target.reset();
+        loadUsers();
+      }
+    });
+
+    async function toggleStatus(id, currentStatus) {
+      const nextStatus = currentStatus === 'aktif' ? 'nonaktif' : 'aktif';
+      const res = await apiCall('admin_update_user_status', { payload: { id, status: nextStatus } });
+      showAlert(res.success ? 'success' : 'danger', res.message);
+      if (res.success) loadUsers();
+    }
+
+    async function deleteUser(id) {
+      if (!confirm('Hapus akun guru ini?')) return;
+      const res = await apiCall('admin_delete_user', { payload: { id } });
+      showAlert(res.success ? 'success' : 'danger', res.message);
+      if (res.success) loadUsers();
+    }
+
+    document.getElementById('searchGuru').addEventListener('input', (e) => {
+      const q = e.target.value.toLowerCase();
+      renderUsers(guruList.filter(u =>
+        u.nama_lengkap.toLowerCase().includes(q) || u.username.toLowerCase().includes(q)
+      ));
+    });
+
+    document.getElementById('btnExportGuru').addEventListener('click', () => {
+      const lines = ['nama_lengkap,nip_nuptk,username,mapel,role,status'];
+      guruList.forEach(u => lines.push([u.nama_lengkap, u.nip_nuptk, u.username, u.mapel, u.role, u.status].join(',')));
+      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'data-guru.csv';
+      a.click();
+    });
+
+    document.getElementById('csvFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const text = await file.text();
+      const lines = text.split(/\r?\n/).filter(l => l.trim());
+      let added = 0;
+      for (let i = 1; i < lines.length; i++) {
+        const [nama_lengkap, nip_nuptk, username, mapel, password] = lines[i].split(',').map(s => (s || '').trim());
+        if (!nama_lengkap || !username) continue;
+        const res = await apiCall('admin_save_user', {
+          payload: { nama_lengkap, nip_nuptk: nip_nuptk || '-', username, mapel: mapel || 'Umum', password: password || 'Guru123!', role: 'guru' }
+        });
+        if (res.success) added++;
+      }
+      showAlert('success', `Berhasil mengimpor ${added} akun guru.`);
+      loadUsers();
+      e.target.value = '';
+    });
+  </script>
+</body>
+</html>
