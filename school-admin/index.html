@@ -46,6 +46,7 @@
       </a>
 
       <div class="d-flex align-items-center gap-2">
+        <a href="#dokumen" class="btn btn-sm btn-outline-primary">Dokumen</a>
         <a href="#panduan" class="btn btn-sm btn-outline-primary d-none d-md-inline-flex">
           Panduan Singkat
         </a>
@@ -97,6 +98,30 @@
             </ul>
           </div>
         </div>
+      </div>
+    </section>
+
+    <!-- Dokumen Publik -->
+    <section id="dokumen" class="mb-5" style="scroll-margin-top: 90px;">
+      <div class="mb-3">
+        <h2 class="h4 fw-bold text-primary mb-1">Dokumen Pembelajaran</h2>
+        <p class="text-muted small mb-0">Unggahan guru yang dapat dilihat dan diunduh tanpa login.</p>
+      </div>
+      <div class="row g-2 mb-3" id="kategoriFilter"></div>
+      <div class="row g-2 mb-3">
+        <div class="col-md-8">
+          <input type="search" id="cariDokumen" class="form-control" placeholder="Cari nama dokumen, guru, atau kelas..." aria-label="Cari dokumen">
+        </div>
+        <div class="col-md-4">
+          <select id="filterMapel" class="form-select" aria-label="Filter mata pelajaran"><option value="">Semua mata pelajaran</option></select>
+        </div>
+      </div>
+      <div id="dokumenAlert" class="alert alert-danger d-none small py-2" role="alert"></div>
+      <div class="row g-3" id="dokumenList">
+        <div class="col-12 text-center text-muted small py-4">Memuat dokumen...</div>
+      </div>
+      <div class="text-center mt-3">
+        <button type="button" id="btnLebihBanyak" class="btn btn-outline-primary btn-sm d-none">Tampilkan lebih banyak</button>
       </div>
     </section>
 
@@ -182,7 +207,23 @@
     </div>
   </footer>
 
+  <div class="modal fade" id="previewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h6 class="modal-title fw-bold text-primary text-break" id="previewTitle">Pratinjau Dokumen</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+        </div>
+        <div class="modal-body p-0" id="previewBody"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script src="assets/js/utils.js"></script>
+  <script src="assets/js/public-docs.js"></script>
   <script>
     (function syncHomeSessionButtons() {
       const tokenKey = (window.APP_CONFIG && APP_CONFIG.STORAGE_KEYS && APP_CONFIG.STORAGE_KEYS.TOKEN) || 'si_admin_token';
