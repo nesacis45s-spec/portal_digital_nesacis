@@ -169,12 +169,21 @@
       fillSelect('tahunPelajaran', res.data.TAHUN_PELAJARAN || ['2026/2027']);
       fillSelect('semester', res.data.SEMESTER || ['Ganjil', 'Genap']);
       fillSelect('kelas', res.data.KELAS || ['VII', 'VIII', 'IX']);
-      const mapelList = user.role === 'guru' && user.mapel ? [user.mapel] : (res.data.MAPEL || ['Informatika']);
+      const mapelList = user.role === 'guru' ? (res.data.MAPEL_SAYA || []) : (res.data.MAPEL || ['Informatika']);
       fillSelect('mapel', mapelList);
     }
 
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
     function fillSelect(id, items) {
-      document.getElementById(id).innerHTML = items.map(v => `<option value="${v}">${v}</option>`).join('');
+      document.getElementById(id).innerHTML = items.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
     }
 
     // Drag & Drop handlers
@@ -278,17 +287,18 @@
       tbody.innerHTML = list.map(d => `
         <tr>
           <td>
-            <div class="fw-semibold">${d.nama_dokumen}</div>
-            <div class="text-muted text-break" style="font-size:0.75rem;">${d.nama_file}</div>
+            <div class="fw-semibold">${escapeHtml(d.nama_dokumen)}</div>
+            <div class="text-muted text-break" style="font-size:0.75rem;">${escapeHtml(d.nama_file)}</div>
+            <span class="badge ${d.is_mine ? 'bg-primary-subtle text-primary' : 'bg-success-subtle text-success'}">${d.is_mine ? 'Unggahan saya' : escapeHtml(d.nama_guru)}</span>
           </td>
-          <td>${d.mapel} • ${d.kelas}</td>
-          <td>${d.tahun_pelajaran} (${d.semester})</td>
+          <td>${escapeHtml(d.mapel)} • ${escapeHtml(d.kelas)}</td>
+          <td>${escapeHtml(d.tahun_pelajaran)} (${escapeHtml(d.semester)})</td>
           <td class="text-end text-nowrap">
-            <button class="btn btn-sm btn-outline-info me-1" title="Lihat" onclick="previewDoc('${d.id_dokumen}', '${encodeURIComponent(d.nama_file)}')">
+            <button class="btn btn-sm btn-outline-info me-1" title="Lihat" onclick="previewDoc('${d.id_dokumen}', '${encodeURIComponent(d.nama_file).replace(/'/g, '%27')}')">
               <i class="bi bi-eye"></i>
             </button>
             <button class="btn btn-sm btn-outline-primary me-1" onclick="downloadDoc('${d.id_dokumen}')"><i class="bi bi-download"></i></button>
-            <button class="btn btn-sm btn-outline-danger" onclick="deleteDoc('${d.id_dokumen}')"><i class="bi bi-trash"></i></button>
+            ${d.can_delete ? `<button class="btn btn-sm btn-outline-danger" onclick="deleteDoc('${d.id_dokumen}')"><i class="bi bi-trash"></i></button>` : ''}
           </td>
         </tr>
       `).join('');
@@ -299,7 +309,9 @@
       renderDocs(allDocs.filter(d =>
         d.nama_dokumen.toLowerCase().includes(q) ||
         d.nama_file.toLowerCase().includes(q) ||
-        d.kelas.toLowerCase().includes(q)
+        String(d.kelas).toLowerCase().includes(q) ||
+        String(d.mapel).toLowerCase().includes(q) ||
+        String(d.nama_guru).toLowerCase().includes(q)
       ));
     });
 
