@@ -235,9 +235,9 @@
       }
       tbody.innerHTML = recent.map(r => `
         <tr>
-          <td class="fw-semibold">${r.nama_guru}</td>
-          <td><span class="badge bg-light text-primary border">${r.kategori}</span></td>
-          <td class="text-break">${r.nama_file}</td>
+          <td class="fw-semibold">${escapeHtml(r.nama_guru)}</td>
+          <td><span class="badge bg-light text-primary border">${escapeHtml(r.kategori)}</span></td>
+          <td class="text-break">${escapeHtml(r.nama_file)}</td>
           <td>${new Date(r.tanggal_upload).toLocaleDateString('id-ID')}</td>
           <td class="text-end">
             <button class="btn btn-sm btn-outline-primary" onclick="downloadDoc('${r.id_dokumen}')">
@@ -246,6 +246,15 @@
           </td>
         </tr>
       `).join('');
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
 
     async function downloadDoc(idDokumen) {
