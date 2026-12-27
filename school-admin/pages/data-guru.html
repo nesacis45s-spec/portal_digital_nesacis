@@ -199,6 +199,19 @@
                 <i class="bi bi-trash"></i>
               </button>` : ''}
           </td>
+          <td class="text-end text-nowrap">
+            <button class="btn btn-sm btn-outline-primary me-1" title="Edit" onclick="openEditUser('${u.id}')">
+              <i class="bi bi-pencil"></i>
+            </button>
+            <button class="btn btn-sm btn-outline-secondary me-1" title="Toggle Status" onclick="toggleStatus('${u.id}', '${u.status}')">
+              <i class="bi bi-arrow-repeat"></i>
+            </button>
+            ${u.role !== 'admin' ? `
+              <button class="btn btn-sm btn-outline-danger" title="Hapus" onclick="deleteUser('${u.id}')">
+                <i class="bi bi-trash"></i>
+              </button>` : ''}
+          </td>
+          
         </tr>
       `).join('');
     }
@@ -290,6 +303,41 @@
       a.click();
       URL.revokeObjectURL(url);
     });
+
+    let editModalInstance = null;
+    function openEditUser(id) {
+      const u = guruList.find(item => item.id === id);
+      if (!u) return;
+      document.getElementById('editId').value = u.id;
+      document.getElementById('editNama').value = u.nama_lengkap || '';
+      document.getElementById('editNip').value = u.nip_nuptk || '-';
+      document.getElementById('editUsername').value = u.username || '';
+      document.getElementById('editMapel').value = u.mapel || '';
+      document.getElementById('editStatus').value = u.status || 'aktif';
+      document.getElementById('editPassword').value = '';
+      editModalInstance = bootstrap.Modal.getOrCreateInstance(document.getElementById('editUserModal'));
+      editModalInstance.show();
+    }
+
+    document.getElementById('editUserForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        id: document.getElementById('editId').value,
+        nama_lengkap: document.getElementById('editNama').value.trim(),
+        nip_nuptk: document.getElementById('editNip').value.trim() || '-',
+        username: document.getElementById('editUsername').value.trim(),
+        mapel: document.getElementById('editMapel').value.trim(),
+        status: document.getElementById('editStatus').value,
+        password: document.getElementById('editPassword').value
+      };
+      const res = await apiCall('admin_update_user', { payload });
+      showAlert(res.success ? 'success' : 'danger', res.message);
+      if (res.success) {
+        editModalInstance?.hide();
+        loadUsers();
+      }
+    });
+    
   </script>
 </body>
 </html>
