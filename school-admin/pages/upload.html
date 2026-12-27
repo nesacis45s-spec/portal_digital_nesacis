@@ -219,7 +219,8 @@
       });
 
       setProgress(65);
-
+      const ext = selectedFile.name.split('.').pop().toLowerCase();
+      const mimeType = ext === 'html' ? 'text/html' : (selectedFile.type || 'application/octet-stream');
       const res = await apiCall('upload_dokumen', {
         payload: {
           nama_dokumen: document.getElementById('namaDokumen').value.trim(),
