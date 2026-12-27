@@ -3,10 +3,7 @@
   const KATEGORI = [
     { key: 'MATERI PEMBELAJARAN', label: 'Materi Pembelajaran', icon: 'bi-book' },
     { key: 'MODUL BAHAN AJAR', label: 'Modul / Bahan Ajar', icon: 'bi-journal-text' },
-    { key: 'MEDIA PEMBELAJARAN', label: 'Media Pembelajaran', icon: 'bi-collection-play' },
-    { key: 'SOAL DAN HASIL ASESMEN', label: 'Soal & Hasil Asesmen', icon: 'bi-ui-checks' },
-    { key: 'KISI-KISI DAN SOAL SUMATIF', label: 'Kisi-kisi & Soal Sumatif', icon: 'bi-file-earmark-check' },
-    { key: 'SOAL REMEDIAL', label: 'Soal Remedial', icon: 'bi-arrow-repeat' }
+    { key: 'MEDIA PEMBELAJARAN', label: 'Media Pembelajaran', icon: 'bi-collection-play' }
   ];
   const PREVIEW_MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', html: 'text/html;charset=utf-8' };
   const PER_HALAMAN = 9;
