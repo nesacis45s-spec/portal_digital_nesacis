@@ -1,64 +1,106 @@
-async function apiCall(action, payload = {}) {
-  const token = localStorage.getItem('si_admin_token');
-  try {
-    const response = await fetch(APP_CONFIG.API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action, token, ...payload })
-    });
-    const result = await response.json();
-    if (result.code === 401) {
-      localStorage.removeItem('si_admin_token');
-      localStorage.removeItem('si_admin_user');
-      window.location.href = window.location.pathname.includes('/pages/') ? '../login.html' : 'login.html';
-    }
-    return result;
-  } catch (err) {
-    return { success: false, message: 'Gagal terhubung ke server Google Apps Script.' };
-  }
-}
+// =========================================================
+// API.JS - CLIENT REST API UNTUK GOOGLE APPS SCRIPT
+// =========================================================
 
-function getCurrentUser() {
-  const raw = localStorage.getItem('si_admin_user');
-  return raw ? JSON.parse(raw) : null;
-}
-
-function requireAuth(allowedRole = null) {
-  const user = getCurrentUser();
-  const token = localStorage.getItem('si_admin_token');
-  if (!user || !token) {
-    window.location.href = window.location.pathname.includes('/pages/') ? '../login.html' : 'login.html';
-    return null;
-  }
-  if (allowedRole && user.role !== allowedRole) {
-    window.location.href = user.role === 'admin' ? '../dashboard-admin.html' : '../dashboard-guru.html';
-    return null;
-  }
-  return user;
-}
-
-
-const AdminAPI = {
-  async request(params, method = 'GET', body = null) {
-    const baseUrl = window.APP_CONFIG.GAS_WEB_APP_URL;
-    if (method === 'GET') {
-      const qs = new URLSearchParams(params).toString();
-      const res = await fetch(`${baseUrl}?${qs}`);
-      return res.json();
-    }
-    const res = await fetch(baseUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // hindari preflight CORS GAS
-      body: JSON.stringify(body)
-    });
-    return res.json();
-  },
-
-  getStudents: () => AdminAPI.request({ action: 'getStudents' }),
-  importStudents: (students) => AdminAPI.request({}, 'POST', { action: 'importStudents', students }),
-  updateStudent: (student) => AdminAPI.request({}, 'POST', { action: 'updateStudent', student }),
-  deleteStudent: (id) => AdminAPI.request({}, 'POST', { action: 'deleteStudent', id }),
-
-  uploadAssessmentDoc: (payload) => AdminAPI.request({}, 'POST', { action: 'uploadAssessmentDoc', ...payload }),
-  uploadSummativeReport: (payload) => AdminAPI.request({}, 'POST', { action: 'uploadSummativeReport', ...payload })
+const API_STORAGE_KEYS = {
+  token: 'nesacis_token',
+  user: 'nesacis_user'
 };
+
+function getStoredToken() {
+  return (
+    localStorage.getItem(API_STORAGE_KEYS.token) ||
+    localStorage.getItem('token') ||
+    ''
+  ).trim();
+}
+
+function getApiEndpoint() {
+  if (window.APP_CONFIG && typeof APP_CONFIG.API_URL === 'string') {
+    return APP_CONFIG.API_URL.trim();
+  }
+  if (typeof API_URL === 'string') {
+    return API_URL.trim();
+  }
+  return '';
+}
+
+function normalizeApiPayload(options) {
+  if (!options || typeof options !== 'object') {
+    return {};
+  }
+
+  // Jika dipanggil sebagai apiCall('action', { payload: { ... } })
+  if (Object.prototype.hasOwnProperty.call(options, 'payload') && options.payload && typeof options.payload === 'object') {
+    return options.payload;
+  }
+
+  // Jika dipanggil sebagai apiCall('login', { username, password })
+  return options;
+}
+
+async function apiCall(action, options = {}) {
+  const cleanAction = String(action || '').trim();
+  if (!cleanAction) {
+    return { success: false, code: 400, message: 'Aksi (action) tidak valid.' };
+  }
+
+  const endpoint = getApiEndpoint();
+  if (!endpoint) {
+    return {
+      success: false,
+      code: 500,
+      message: 'URL API Google Apps Script belum dikonfigurasi di assets/js/config.js.'
+    };
+  }
+
+  const payload = normalizeApiPayload(options);
+  const token = cleanAction === 'login' ? '' : getStoredToken();
+
+  const requestBody = {
+    action: cleanAction,
+    token: token,
+    payload: payload
+  };
+
+  try {
+    const response = await fetch(endpoint, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify(requestBody)
+    });
+
+    const rawText = await response.text();
+    let parsed;
+
+    try {
+      parsed = JSON.parse(rawText);
+    } catch (parseErr) {
+      return {
+        success: false,
+        code: response.status || 502,
+        message: 'Respons server bukan JSON valid. Periksa izin akses Web App (Anyone) atau versi deploy.'
+      };
+    }
+
+    if (!response.ok && parsed.success === undefined) {
+      return {
+        success: false,
+        code: response.status,
+        message: parsed.message || `HTTP Error ${response.status}`
+      };
+    }
+
+    return parsed;
+  } catch (err) {
+    return {
+      success: false,
+      code: 0,
+      message: `Gagal terhubung ke server: ${err && err.message ? err.message : 'network error'}`
+    };
+  }
+}
+
+window.apiCall = apiCall;
