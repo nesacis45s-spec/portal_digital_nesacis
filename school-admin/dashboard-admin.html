@@ -3,479 +3,646 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard Admin - Sistem Administrasi Sekolah</title>
+  <title>Dashboard Admin - Sistem Administrasi Guru Digital NESACIS</title>
   <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
   <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
-  <script src="../assets/js/config.js"></script>
-  <script src="../assets/js/api.js"></script>
-  <script src="../assets/js/auth.js"></script>
-  <script>
-    document.getElementById('btnLogout')?.addEventListener('click', () => logoutSystem('../login.html'));
-  </script>
-
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-
+  <link href="assets/css/style.css" rel="stylesheet">
   <style>
-    :root { --primary-blue: #1d4ed8; --soft-blue: #eff6ff; }
-    body { background-color: #f8fafc; font-family: 'Segoe UI', system-ui, sans-serif; }
-    .sidebar { width: 260px; min-height: 100vh; background: linear-gradient(180deg, #1e3a8a 0%, #1d4ed8 100%); }
-    .sidebar .nav-link { color: rgba(255,255,255,.82); border-radius: 8px; margin-bottom: 4px; }
-    .sidebar .nav-link:hover, .sidebar .nav-link.active { background: rgba(255,255,255,.18); color: #fff; font-weight: 600; }
-    .stat-card { border: none; border-radius: 14px; box-shadow: 0 2px 10px rgba(15,23,42,.05); }
-    .chart-box { position: relative; height: 290px; }
+    .admin-shell {
+      min-height: 100vh;
+    }
+    .admin-sidebar {
+      width: 275px;
+      flex-shrink: 0;
+    }
+    #adminSidebarNav .nav-link {
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+    #adminSidebarNav .nav-link:hover {
+      background-color: #eef5ff;
+      color: #0d47a1 !important;
+    }
   </style>
 </head>
-<body>
-  <div class="d-flex">
-    <!-- Sidebar Desktop -->
-    <aside class="bg-white border-end p-3" style="width: 270px; min-height: 100vh;">
-  <div class="d-flex align-items-center gap-2 pb-3 mb-3 border-bottom">
-    <i class="bi bi-shield-check fs-4 text-primary"></i>
-    <div>
-      <div class="fw-bold text-primary lh-1">NESACIS Admin</div>
-      <small class="text-muted">Panel Pengelola</small>
-    </div>
-  </div>
-
-  <div class="nav flex-column gap-1 small" id="adminSidebarNav">
-    <a class="nav-link rounded-3 px-3 py-2 text-dark fw-semibold" href="#ringkasan">
-      <i class="bi bi-speedometer2 me-2 text-primary"></i>Ringkasan &amp; Monitoring
-    </a>
-    <a class="nav-link rounded-3 px-3 py-2 text-dark fw-semibold" href="pages/data-guru.html">
-      <i class="bi bi-person-badge me-2 text-primary"></i>Data Guru &amp; Akun
-    </a>
-    <a class="nav-link rounded-3 px-3 py-2 text-dark fw-semibold" href="pages/data-siswa.html">
-      <i class="bi bi-people me-2 text-primary"></i>Data Siswa
-    </a>
-
-    <!-- Sub-menu Administrasi Penilaian -->
-    <div class="mt-1">
-      <button class="btn w-100 d-flex justify-content-between align-items-center px-3 py-2 text-dark fw-semibold rounded-3"
-              type="button" data-bs-toggle="collapse" data-bs-target="#menuPenilaian"
-              aria-expanded="true" aria-controls="menuPenilaian">
-        <span><i class="bi bi-journal-check me-2 text-primary"></i>Administrasi Penilaian</span>
-        <i class="bi bi-chevron-down small"></i>
-      </button>
-      <div class="collapse show ps-4 pt-1" id="menuPenilaian">
-        <div class="nav flex-column gap-1">
-          <a class="nav-link rounded-3 px-2 py-1 text-secondary" href="pages/administrasi-penilaian.html?jenis=program">
-            <i class="bi bi-file-earmark-text me-2"></i>Program Penilaian
-          </a>
-          <a class="nav-link rounded-3 px-2 py-1 text-secondary" href="pages/administrasi-penilaian.html?jenis=pedoman">
-            <i class="bi bi-book me-2"></i>Pedoman Penilaian
-          </a>
-        </div>
-      </div>
-    </div>
-
-    <!-- Sub-menu Administrasi Sumatif / TKA -->
-    <div class="mt-1">
-      <button class="btn w-100 d-flex justify-content-between align-items-center px-3 py-2 text-dark fw-semibold rounded-3"
-              type="button" data-bs-toggle="collapse" data-bs-target="#menuSumatifTka"
-              aria-expanded="true" aria-controls="menuSumatifTka">
-        <span><i class="bi bi-clipboard-check me-2 text-primary"></i>Administrasi Sumatif/TKA</span>
-        <i class="bi bi-chevron-down small"></i>
-      </button>
-      <div class="collapse show ps-4 pt-1" id="menuSumatifTka">
-        <div class="nav flex-column gap-1">
-          <a class="nav-link rounded-3 px-2 py-1 text-secondary" href="pages/administrasi-sumatif-tka.html?jenis=SAS">
-            <i class="bi bi-calendar-check me-2"></i>Sumatif Akhir Semester
-          </a>
-          <a class="nav-link rounded-3 px-2 py-1 text-secondary" href="pages/administrasi-sumatif-tka.html?jenis=SAJ">
-            <i class="bi bi-award me-2"></i>Sumatif Akhir Jenjang
-          </a>
-          <a class="nav-link rounded-3 px-2 py-1 text-secondary" href="pages/administrasi-sumatif-tka.html?jenis=TKA">
-            <i class="bi bi-patch-check me-2"></i>TKA
-          </a>
-        </div>
-      </div>
-    </div>
-  </div>
-</aside>
-
-    <!-- Konten Utama -->
-    <div class="flex-grow-1 d-flex flex-column min-vh-100">
-      <header class="bg-white border-bottom px-4 py-3 d-flex justify-content-between align-items-center sticky-top">
-        <div class="d-flex align-items-center gap-2">
-          <button class="btn btn-outline-primary btn-sm d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#mobileSidebar">
-            <i class="bi bi-list"></i>
-          </button>
-          <h5 class="mb-0 fw-bold text-primary" id="schoolTitle">Sistem Administrasi Sekolah</h5>
-        </div>
-        <div class="d-flex align-items-center gap-3">
-          <div class="text-end d-none d-sm-block">
-            <div class="fw-semibold small" id="userName">Admin</div>
-            <div class="text-muted" style="font-size: 0.75rem;">Administrator</div>
+<body class="bg-light text-dark">
+  <div class="d-flex admin-shell">
+    <!-- Sidebar Responsif (Offcanvas di HP, Permanen di Desktop) -->
+    <aside class="offcanvas-lg offcanvas-start admin-sidebar bg-white border-end p-3"
+           tabindex="-1"
+           id="adminSidebarOffcanvas"
+           aria-labelledby="adminSidebarLabel">
+      <div class="offcanvas-header border-bottom pb-3 mb-3 px-0">
+        <div class="d-flex align-items-center gap-2" id="adminSidebarLabel">
+          <i class="bi bi-shield-check fs-4 text-primary"></i>
+          <div>
+            <div class="fw-bold text-primary lh-1">NESACIS Admin</div>
+            <small class="text-muted">Panel Pengelola</small>
           </div>
-          <span class="badge bg-primary rounded-pill p-2"><i class="bi bi-person-gear fs-6"></i></span>
+        </div>
+        <button type="button"
+                class="btn-close d-lg-none"
+                data-bs-dismiss="offcanvas"
+                data-bs-target="#adminSidebarOffcanvas"
+                aria-label="Tutup menu"></button>
+      </div>
+
+      <div class="offcanvas-body flex-column p-0">
+        <div class="nav flex-column gap-1 small" id="adminSidebarNav">
+          <a class="nav-link rounded-3 px-3 py-2 text-dark fw-semibold" href="#ringkasan">
+            <i class="bi bi-speedometer2 me-2 text-primary"></i>Ringkasan &amp; Monitoring
+          </a>
+          <a class="nav-link rounded-3 px-3 py-2 text-dark fw-semibold" href="pages/data-guru.html">
+            <i class="bi bi-person-badge me-2 text-primary"></i>Data Guru &amp; Akun
+          </a>
+          <a class="nav-link rounded-3 px-3 py-2 text-dark fw-semibold" href="pages/data-siswa.html">
+            <i class="bi bi-people me-2 text-primary"></i>Data Siswa
+          </a>
+          <a class="nav-link rounded-3 px-3 py-2 text-dark fw-semibold" href="#data-master">
+            <i class="bi bi-sliders me-2 text-primary"></i>Data Master
+          </a>
+
+          <!-- Sub-menu Administrasi Penilaian -->
+          <div class="mt-1">
+            <button class="btn w-100 d-flex justify-content-between align-items-center px-3 py-2 text-dark fw-semibold rounded-3"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#menuPenilaian"
+                    aria-expanded="true"
+                    aria-controls="menuPenilaian">
+              <span><i class="bi bi-journal-check me-2 text-primary"></i>Administrasi Penilaian</span>
+              <i class="bi bi-chevron-down small"></i>
+            </button>
+            <div class="collapse show ps-4 pt-1" id="menuPenilaian">
+              <div class="nav flex-column gap-1">
+                <a class="nav-link rounded-3 px-2 py-1 text-secondary" href="pages/administrasi-penilaian.html?jenis=program">
+                  <i class="bi bi-file-earmark-text me-2"></i>Program Penilaian
+                </a>
+                <a class="nav-link rounded-3 px-2 py-1 text-secondary" href="pages/administrasi-penilaian.html?jenis=pedoman">
+                  <i class="bi bi-book me-2"></i>Pedoman Penilaian
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sub-menu Administrasi Sumatif / TKA -->
+          <div class="mt-1">
+            <button class="btn w-100 d-flex justify-content-between align-items-center px-3 py-2 text-dark fw-semibold rounded-3"
+                    type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#menuSumatifTka"
+                    aria-expanded="true"
+                    aria-controls="menuSumatifTka">
+              <span><i class="bi bi-clipboard-check me-2 text-primary"></i>Administrasi Sumatif/TKA</span>
+              <i class="bi bi-chevron-down small"></i>
+            </button>
+            <div class="collapse show ps-4 pt-1" id="menuSumatifTka">
+              <div class="nav flex-column gap-1">
+                <a class="nav-link rounded-3 px-2 py-1 text-secondary" href="pages/administrasi-sumatif-tka.html?jenis=SAS">
+                  <i class="bi bi-calendar-check me-2"></i>Sumatif Akhir Semester
+                </a>
+                <a class="nav-link rounded-3 px-2 py-1 text-secondary" href="pages/administrasi-sumatif-tka.html?jenis=SAJ">
+                  <i class="bi bi-award me-2"></i>Sumatif Akhir Jenjang
+                </a>
+                <a class="nav-link rounded-3 px-2 py-1 text-secondary" href="pages/administrasi-sumatif-tka.html?jenis=TKA">
+                  <i class="bi bi-patch-check me-2"></i>TKA
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <hr class="my-3">
+        <div class="d-grid gap-2">
+          <a href="index.html" class="btn btn-sm btn-outline-primary">
+            <i class="bi bi-house-door me-1"></i>Beranda NESACIS
+          </a>
+          <button type="button" id="btnLogout" class="btn btn-sm btn-outline-danger">
+            <i class="bi bi-box-arrow-right me-1"></i>Keluar
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Area Konten Utama -->
+    <div class="flex-grow-1 d-flex flex-column min-w-0">
+      <header class="navbar bg-white border-bottom px-3 px-md-4 sticky-top">
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-outline-primary d-lg-none"
+                  type="button"
+                  data-bs-toggle="offcanvas"
+                  data-bs-target="#adminSidebarOffcanvas"
+                  aria-controls="adminSidebarOffcanvas"
+                  aria-label="Buka menu navigasi">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <div>
+            <div class="fw-bold text-primary lh-sm">Dashboard Admin</div>
+            <small id="adminIdentity" class="text-muted">Memverifikasi sesi...</small>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <a href="pages/data-siswa.html" class="btn btn-sm btn-outline-primary d-none d-sm-inline-flex">
+            <i class="bi bi-people me-1"></i>Data Siswa
+          </a>
+          <button type="button" id="btnRefreshTop" class="btn btn-sm btn-primary">
+            <i class="bi bi-arrow-clockwise me-1"></i>Segarkan
+          </button>
         </div>
       </header>
 
-      <main class="p-4 flex-grow-1">
-        <div id="loadingBanner" class="alert alert-info d-flex align-items-center gap-2 py-2 small">
-          <div class="spinner-border spinner-border-sm"></div>
-          Memuat statistik dan aktivitas terbaru...
-        </div>
+      <main class="flex-grow-1 p-3 p-md-4">
+        <div id="globalAlertBox" class="alert d-none small py-2" role="alert"></div>
 
-        <!-- Ringkasan Statistik Utama -->
-        <div class="row g-3 mb-4">
-          <div class="col-6 col-xl-3">
-            <div class="card stat-card p-3 bg-white">
-              <div class="text-muted small">Total Guru</div>
-              <div class="fs-3 fw-bold text-primary" id="statTotalGuru">0</div>
-              <div class="small text-success" id="statGuruAktif">0 aktif</div>
+        <!-- Panel 1: Ringkasan & Monitoring -->
+        <section id="ringkasan" data-admin-section="ringkasan">
+          <div class="row g-3 mb-4">
+            <div class="col-6 col-xl-3">
+              <div class="card border-0 shadow-sm rounded-4 bg-white p-3 h-100">
+                <div class="text-muted small">Total Dokumen</div>
+                <div id="statTotalDokumen" class="fs-4 fw-bold text-primary">0</div>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="card border-0 shadow-sm rounded-4 bg-white p-3 h-100">
+                <div class="text-muted small">Guru Terdaftar</div>
+                <div id="statTotalGuru" class="fs-4 fw-bold text-primary">0</div>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="card border-0 shadow-sm rounded-4 bg-white p-3 h-100">
+                <div class="text-muted small">Guru Lengkap</div>
+                <div id="statGuruLengkap" class="fs-4 fw-bold text-success">0</div>
+              </div>
+            </div>
+            <div class="col-6 col-xl-3">
+              <div class="card border-0 shadow-sm rounded-4 bg-white p-3 h-100">
+                <div class="text-muted small">Kategori Aktif</div>
+                <div id="statKategori" class="fs-4 fw-bold text-primary">0</div>
+              </div>
             </div>
           </div>
-          <div class="col-6 col-xl-3">
-            <div class="card stat-card p-3 bg-white">
-              <div class="text-muted small">Total Dokumen</div>
-              <div class="fs-3 fw-bold text-primary" id="statTotalDok">0</div>
-              <div class="small text-muted">Tersimpan di Drive</div>
-            </div>
-          </div>
-          <div class="col-6 col-xl-3">
-            <div class="card stat-card p-3 bg-white">
-              <div class="text-muted small">Materi & Modul</div>
-              <div class="fs-3 fw-bold text-primary" id="statMateriModul">0</div>
-              <div class="small text-muted">Materi + Bahan Ajar</div>
-            </div>
-          </div>
-          <div class="col-6 col-xl-3">
-            <div class="card stat-card p-3 bg-white">
-              <div class="text-muted small">Rapor & Legger</div>
-              <div class="fs-3 fw-bold text-primary" id="statRaporLegger">0</div>
-              <div class="small text-muted">Evaluasi akhir</div>
-            </div>
-          </div>
-        </div>
 
-        <!-- Rincian Kategori Singkat -->
-        <div class="row g-2 mb-4" id="kategoriCards"></div>
-
-        <!-- Grafik Chart.js -->
-        <div class="row g-3 mb-4">
-          <div class="col-lg-7">
-            <div class="card stat-card p-3 bg-white h-100">
-              <h6 class="fw-bold text-primary mb-3">Dokumen per Kategori</h6>
-              <div class="chart-box"><canvas id="chartKategori"></canvas></div>
+          <!-- Pintasan Modul Baru -->
+          <div class="row g-3 mb-4">
+            <div class="col-md-4">
+              <a href="pages/data-siswa.html" class="card border-0 shadow-sm rounded-4 bg-white p-3 text-decoration-none text-dark h-100">
+                <div class="d-flex align-items-center gap-2 text-primary fw-bold mb-1">
+                  <i class="bi bi-people-fill"></i>
+                  <span>Data Siswa</span>
+                </div>
+                <div class="small text-muted">Import Excel (.xlsx/.csv), unduh format, edit &amp; hapus siswa.</div>
+              </a>
+            </div>
+            <div class="col-md-4">
+              <a href="pages/administrasi-penilaian.html?jenis=program" class="card border-0 shadow-sm rounded-4 bg-white p-3 text-decoration-none text-dark h-100">
+                <div class="d-flex align-items-center gap-2 text-primary fw-bold mb-1">
+                  <i class="bi bi-journal-check"></i>
+                  <span>Administrasi Penilaian</span>
+                </div>
+                <div class="small text-muted">Unggah Program &amp; Pedoman Penilaian (PDF, RTF, DOC, DOCX).</div>
+              </a>
+            </div>
+            <div class="col-md-4">
+              <a href="pages/administrasi-sumatif-tka.html?jenis=SAS" class="card border-0 shadow-sm rounded-4 bg-white p-3 text-decoration-none text-dark h-100">
+                <div class="d-flex align-items-center gap-2 text-primary fw-bold mb-1">
+                  <i class="bi bi-clipboard-check"></i>
+                  <span>Administrasi Sumatif/TKA</span>
+                </div>
+                <div class="small text-muted">Arsip daftar hadir &amp; berita acara SAS, SAJ, dan TKA.</div>
+              </a>
             </div>
           </div>
-          <div class="col-lg-5">
-            <div class="card stat-card p-3 bg-white h-100">
-              <h6 class="fw-bold text-primary mb-3">Distribusi Asesmen & Nilai</h6>
-              <div class="chart-box"><canvas id="chartDistribusi"></canvas></div>
+
+          <!-- Matriks Monitoring Kelengkapan Dokumen Guru -->
+          <div class="card border-0 shadow-sm rounded-4 bg-white p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <h6 class="fw-bold text-primary mb-0">Matriks Kelengkapan Dokumen Guru</h6>
+                <small class="text-muted">Rekap status unggahan per kategori administrasi.</small>
+              </div>
+              <input type="search" id="searchMonitoring" class="form-control form-control-sm"
+                     style="max-width: 240px;" placeholder="Cari nama guru atau mapel...">
+            </div>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle small mb-0" id="monitoringTable">
+                <thead class="table-light" id="monitoringThead">
+                  <tr><th>Nama Guru</th><th>Mapel</th><th>Status</th></tr>
+                </thead>
+                <tbody id="monitoringTbody">
+                  <tr><td colspan="3" class="text-center text-muted py-4">Memuat data monitoring...</td></tr>
+                </tbody>
+              </table>
             </div>
           </div>
-        </div>
+        </section>
 
-        <!-- Tabel Aktivitas Terbaru -->
-        <div class="card stat-card bg-white">
-          <div class="card-header bg-white border-0 pt-3 px-4 d-flex justify-content-between align-items-center">
-            <h6 class="fw-bold text-primary mb-0">Aktivitas Upload Terbaru</h6>
-            <a href="pages/monitoring.html" class="btn btn-sm btn-outline-primary">Lihat Monitoring</a>
+        <!-- Panel 2: Data Master -->
+        <section id="data-master" data-admin-section="data-master" class="d-none">
+          <div class="card border-0 shadow-sm rounded-4 bg-white p-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <h6 class="fw-bold text-primary mb-0">
+                  <i class="bi bi-sliders me-2"></i>Pengaturan Data Master
+                </h6>
+                <div class="text-muted small">
+                  Kelola Tahun Pelajaran, Semester, Kelas, dan Mata Pelajaran.
+                </div>
+              </div>
+              <button type="button" id="btnRefreshMaster" class="btn btn-sm btn-outline-primary">
+                <i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang
+              </button>
+            </div>
+
+            <div id="masterAlertBox" class="alert d-none small py-2" role="alert"></div>
+
+            <form id="masterForm" class="row g-2 align-items-end">
+              <div class="col-md-4">
+                <label for="masterTipe" class="form-label small fw-semibold mb-1">Tipe Master Data *</label>
+                <select id="masterTipe" class="form-select form-select-sm" required>
+                  <option value="TAHUN_PELAJARAN">Tahun Pelajaran</option>
+                  <option value="SEMESTER">Semester</option>
+                  <option value="KELAS">Kelas</option>
+                  <option value="MAPEL">Mata Pelajaran</option>
+                </select>
+              </div>
+              <div class="col-md-5">
+                <label for="masterNilai" class="form-label small fw-semibold mb-1">Nilai / Label *</label>
+                <input type="text" id="masterNilai" class="form-control form-control-sm"
+                       placeholder="Contoh: 2026/2027, Ganjil, IX-A, Informatika" required>
+              </div>
+              <div class="col-md-3">
+                <button type="submit" id="btnSaveMaster" class="btn btn-primary btn-sm w-100 fw-semibold">
+                  <i class="bi bi-plus-circle me-1"></i>Simpan Master
+                </button>
+              </div>
+            </form>
           </div>
-          <div class="table-responsive px-3 pb-3">
-            <table class="table table-hover align-middle small mb-0">
-              <thead class="table-light">
-                <tr>
-                  <th>Nama Guru</th>
-                  <th>Kategori</th>
-                  <th>Nama File</th>
-                  <th>Tanggal Upload</th>
-                  <th class="text-end">Aksi</th>
-                </tr>
-              </thead>
-              <tbody id="recentTableBody">
-                <tr><td colspan="5" class="text-center text-muted py-4">Belum ada data</td></tr>
-              </tbody>
-            </table>
+
+          <div class="row g-3" id="masterGroupsGrid">
+            <div class="col-md-6">
+              <div class="card border-0 shadow-sm rounded-4 bg-white p-3 h-100">
+                <div class="fw-bold text-primary small mb-2">Tahun Pelajaran</div>
+                <div id="masterList_TAHUN_PELAJARAN" class="d-flex flex-wrap gap-2 small text-muted">Memuat...</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="card border-0 shadow-sm rounded-4 bg-white p-3 h-100">
+                <div class="fw-bold text-primary small mb-2">Semester</div>
+                <div id="masterList_SEMESTER" class="d-flex flex-wrap gap-2 small text-muted">Memuat...</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="card border-0 shadow-sm rounded-4 bg-white p-3 h-100">
+                <div class="fw-bold text-primary small mb-2">Kelas</div>
+                <div id="masterList_KELAS" class="d-flex flex-wrap gap-2 small text-muted">Memuat...</div>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="card border-0 shadow-sm rounded-4 bg-white p-3 h-100">
+                <div class="fw-bold text-primary small mb-2">Mata Pelajaran</div>
+                <div id="masterList_MAPEL" class="d-flex flex-wrap gap-2 small text-muted">Memuat...</div>
+              </div>
+            </div>
           </div>
-        </div>
+        </section>
       </main>
     </div>
   </div>
 
-  <!-- Offcanvas Mobile -->
-  <div class="offcanvas offcanvas-start sidebar text-white" id="mobileSidebar">
-    <div class="offcanvas-header">
-      <h6 class="offcanvas-title fw-bold">Menu Admin</h6>
-      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
-    </div>
-    <div class="offcanvas-body">
-      <nav class="nav flex-column">
-        <a class="nav-link active" href="dashboard-admin.html">Dashboard</a>
-        <a class="nav-link" href="pages/monitoring.html">Monitoring</a>
-        <a class="nav-link" href="pages/data-guru.html">Data Guru</a>
-        <a class="nav-link" href="pages/data-siswa.html">Data Siswa</a>
-        <a class="nav-link" href="pages/master-data.html">Master Data</a>
-        <a class="nav-link" href="pages/upload.html?kategori=MATERI%20PEMBELAJARAN">Arsip Dokumen</a>
-      </nav>
-    </div>
-  </div>
-
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/api.js"></script>
+  <script src="assets/js/auth.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script>
-    const user = requireAuth('admin');
-    if (user) {
-      document.getElementById('userName').textContent = user.nama_lengkap;
-      document.getElementById('schoolTitle').textContent = APP_CONFIG.SCHOOL_NAME;
-      loadAdminDashboard();
+    const ALLOWED_SECTIONS = ['ringkasan', 'data-master'];
+    const MASTER_TYPES = ['TAHUN_PELAJARAN', 'SEMESTER', 'KELAS', 'MAPEL'];
+
+    let monitoringRows = [];
+    let masterLoaded = false;
+
+    const currentUser = requireAuth('admin');
+    if (currentUser) {
+      const identityEl = document.getElementById('adminIdentity');
+      if (identityEl) {
+        identityEl.textContent = `${currentUser.nama_lengkap || currentUser.username || 'Admin'} • Role: Admin`;
+      }
+      initDashboard();
     }
 
-    document.getElementById('btnLogout').addEventListener('click', async () => {
-      await apiCall('logout');
-      localStorage.clear();
-      window.location.href = 'login.html';
-    });
+    document.getElementById('btnLogout')?.addEventListener('click', () => logoutSystem('login.html'));
 
-    async function loadAdminDashboard() {
-      const res = await apiCall('get_dashboard');
-      document.getElementById('loadingBanner').classList.add('d-none');
-      if (!res.success) return;
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
 
-      const { stats, recent } = res;
-      const kc = stats.kategori_count || {};
+    function showGlobalAlert(type, message) {
+      const el = document.getElementById('globalAlertBox');
+      if (!el) return;
+      el.className = `alert alert-${type} small py-2`;
+      el.textContent = message;
+    }
 
-      document.getElementById('statTotalGuru').textContent = stats.total_guru ?? 0;
-      document.getElementById('statGuruAktif').textContent = `${stats.guru_aktif ?? 0} aktif`;
-      document.getElementById('statTotalDok').textContent = stats.total_dokumen ?? 0;
-      document.getElementById('statMateriModul').textContent = (kc['MATERI PEMBELAJARAN'] || 0) + (kc['MODUL BAHAN AJAR'] || 0);
-      document.getElementById('statRaporLegger').textContent = (kc['FILE RAPOR'] || 0) + (kc['LEGGER'] || 0);
+    function showMasterAlert(type, message) {
+      const el = document.getElementById('masterAlertBox');
+      if (!el) return;
+      el.className = `alert alert-${type} small py-2`;
+      el.textContent = message;
+    }
 
-      const labels = Object.keys(kc);
-      const values = Object.values(kc);
+    // =========================================================
+    // 1. STATS & MONITORING
+    // =========================================================
+    async function loadDashboardStats() {
+      const res = await apiCall('get_dashboard_stats');
+      if (!res || !res.success || !res.data) return;
+      const d = res.data;
+      document.getElementById('statTotalDokumen').textContent = d.total_dokumen ?? 0;
+      document.getElementById('statTotalGuru').textContent = d.total_guru ?? 0;
+      document.getElementById('statGuruLengkap').textContent = d.guru_lengkap ?? 0;
+      const katCount = Array.isArray(window.APP_CONFIG?.KATEGORI_LIST)
+        ? APP_CONFIG.KATEGORI_LIST.length
+        : (d.total_kategori ?? 0);
+      document.getElementById('statKategori').textContent = katCount;
+    }
 
-      document.getElementById('kategoriCards').innerHTML = labels.map((lbl, i) => `
-        <div class="col-6 col-md-3">
-          <div class="border rounded-3 bg-white px-3 py-2 d-flex justify-content-between align-items-center small">
-            <span class="text-truncate me-2">${lbl}</span>
-            <span class="badge bg-primary-subtle text-primary fw-bold">${values[i]}</span>
-          </div>
-        </div>
-      `).join('');
+    function renderMonitoringTable() {
+      const q = String(document.getElementById('searchMonitoring')?.value || '').trim().toLowerCase();
+      const categories = Array.isArray(window.APP_CONFIG?.KATEGORI_LIST) ? APP_CONFIG.KATEGORI_LIST : [];
 
-      new Chart(document.getElementById('chartKategori'), {
-        type: 'bar',
-        data: {
-          labels: labels.map(l => l.split(' ').slice(0, 2).join(' ')),
-          datasets: [{ label: 'Jumlah Dokumen', data: values, backgroundColor: '#2563eb', borderRadius: 6 }]
-        },
-        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+      const thead = document.getElementById('monitoringThead');
+      const tbody = document.getElementById('monitoringTbody');
+
+      thead.innerHTML = `
+        <tr>
+          <th>Nama Guru</th>
+          <th>Mapel</th>
+          <th>Akun</th>
+          ${categories.map(k => `<th class="text-nowrap">${escapeHtml(k)}</th>`).join('')}
+        </tr>
+      `;
+
+      const filtered = monitoringRows.filter(row => {
+        if (!q) return true;
+        return String(row.nama_guru || '').toLowerCase().includes(q) ||
+          String(row.mapel || '').toLowerCase().includes(q);
       });
 
-      const evalLabels = ['Asesmen', 'Sumatif', 'Remedial', 'Rapor', 'Legger'];
-      const evalValues = [
-        kc['SOAL DAN HASIL ASESMEN'] || 0,
-        kc['KISI-KISI DAN SOAL SUMATIF'] || 0,
-        kc['SOAL REMEDIAL'] || 0,
-        kc['FILE RAPOR'] || 0,
-        kc['LEGGER'] || 0
-      ];
-      new Chart(document.getElementById('chartDistribusi'), {
-        type: 'doughnut',
-        data: {
-          labels: evalLabels,
-          datasets: [{ data: evalValues, backgroundColor: ['#1e3a8a', '#2563eb', '#3b82f6', '#60a5fa', '#93c5fd'] }]
-        },
-        options: { responsive: true, maintainAspectRatio: false }
-      });
-
-      const tbody = document.getElementById('recentTableBody');
-      if (!recent || recent.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Belum ada upload terbaru</td></tr>';
+      if (!filtered.length) {
+        const colSpan = 3 + categories.length;
+        tbody.innerHTML = `<tr><td colspan="${colSpan}" class="text-center text-muted py-4">Tidak ada data monitoring yang cocok.</td></tr>`;
         return;
       }
-      tbody.innerHTML = recent.map(r => `
-        <tr>
-          <td class="fw-semibold">${r.nama_guru}</td>
-          <td><span class="badge bg-light text-primary border">${r.kategori}</span></td>
-          <td class="text-break">${r.nama_file}</td>
-          <td>${new Date(r.tanggal_upload).toLocaleDateString('id-ID')}</td>
-          <td class="text-end">
-            <button class="btn btn-sm btn-outline-primary" onclick="downloadDoc('${r.id_dokumen}')">
-              <i class="bi bi-download"></i>
-            </button>
-          </td>
-        </tr>
-      `).join('');
+
+      tbody.innerHTML = filtered.map(row => {
+        const statusMap = row.status_kategori || {};
+        const accBadge = row.status === 'aktif'
+          ? '<span class="badge bg-success-subtle text-success">aktif</span>'
+          : '<span class="badge bg-secondary-subtle text-secondary">nonaktif</span>';
+
+        const catCells = categories.map(cat => {
+          const st = String(statusMap[cat] || 'Belum ada upload');
+          const cls = st === 'Lengkap'
+            ? 'bg-success-subtle text-success'
+            : (st === 'Belum lengkap' ? 'bg-warning-subtle text-warning-emphasis' : 'bg-light text-muted border');
+          return `<td class="text-nowrap"><span class="badge ${cls}">${escapeHtml(st)}</span></td>`;
+        }).join('');
+
+        return `
+          <tr>
+            <td class="fw-semibold text-nowrap">${escapeHtml(row.nama_guru)}</td>
+            <td class="text-nowrap">${escapeHtml(row.mapel || '-')}</td>
+            <td>${accBadge}</td>
+            ${catCells}
+          </tr>
+        `;
+      }).join('');
     }
 
-    async function downloadDoc(idDokumen) {
-      const res = await apiCall('download_dokumen', { id_dokumen: idDokumen });
-      if (!res.success) return alert(res.message);
-      const link = document.createElement('a');
-      link.href = `data:${res.mime_type};base64,${res.base64_data}`;
-      link.download = res.file_name;
-      link.click();
+    async function loadMonitoring() {
+      const res = await apiCall('admin_get_monitoring');
+      if (!res || !res.success) {
+        return showGlobalAlert('danger', (res && res.message) || 'Gagal memuat matriks monitoring.');
+      }
+      monitoringRows = Array.isArray(res.data) ? res.data : [];
+      renderMonitoringTable();
     }
 
-    // Helper konversi file ke Base64
-function fileToBase64(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const base64 = reader.result.split(',')[1];
-      resolve({ name: file.name, mimeType: file.type, base64 });
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
+    document.getElementById('searchMonitoring')?.addEventListener('input', renderMonitoringTable);
 
-// Download template Excel Data Siswa
-document.getElementById('btn-download-template').addEventListener('click', () => {
-  const rows = [
-    { nisn: '0012345678', nis: '2026001', nama: 'Contoh Siswa', jk: 'L', kelas: 'VII A', status: 'Aktif' }
-  ];
-  const ws = XLSX.utils.json_to_sheet(rows);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'TemplateSiswa');
-  XLSX.writeFile(wb, 'format_import_data_siswa.xlsx');
-});
+    // =========================================================
+    // 2. DATA MASTER (GET, SAVE, DELETE)
+    // =========================================================
+    function normalizeMasterBuckets(rawData) {
+      const buckets = { TAHUN_PELAJARAN: [], SEMESTER: [], KELAS: [], MAPEL: [] };
+      if (!rawData) return buckets;
 
-// Import Excel Data Siswa
-let parsedStudents = [];
-document.getElementById('input-excel-siswa').addEventListener('change', async (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const buf = await file.arrayBuffer();
-  const wb = XLSX.read(buf, { type: 'array' });
-  const sheet = wb.Sheets[wb.SheetNames[0]];
-  parsedStudents = XLSX.utils.sheet_to_json(sheet);
-  alert(`Terbaca ${parsedStudents.length} baris siswa. Klik "Import Data" untuk menyimpan.`);
-});
+      if (!Array.isArray(rawData) && typeof rawData === 'object') {
+        const keyMap = {
+          TAHUN_PELAJARAN: rawData.tahun_pelajaran || rawData.TAHUN_PELAJARAN || [],
+          SEMESTER: rawData.semester || rawData.SEMESTER || [],
+          KELAS: rawData.kelas || rawData.KELAS || [],
+          MAPEL: rawData.mapel || rawData.MAPEL || []
+        };
+        MASTER_TYPES.forEach(type => {
+          buckets[type] = Array.isArray(keyMap[type])
+            ? keyMap[type].map(v => typeof v === 'object' ? String(v.nilai || '') : String(v || '')).filter(Boolean)
+            : [];
+        });
+        return buckets;
+      }
 
-document.getElementById('btn-import-siswa').addEventListener('click', async () => {
-  if (!parsedStudents.length) return alert('Pilih file Excel terlebih dahulu.');
-  const res = await AdminAPI.importStudents(parsedStudents);
-  if (res.success) {
-    parsedStudents = [];
-    loadStudents();
-  } else {
-    alert(res.message);
-  }
-});
-
-// Render, Edit & Hapus Data Siswa
-async function loadStudents() {
-  const res = await AdminAPI.getStudents();
-  const tbody = document.querySelector('#table-siswa tbody');
-  tbody.innerHTML = '';
-  (res.data || []).forEach(s => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td>${s.nisn}</td><td>${s.nis}</td><td>${s.nama}</td><td>${s.jk}</td>
-      <td>${s.kelas}</td><td>${s.status}</td>
-      <td>
-        <button type="button" onclick='openEditStudent(${JSON.stringify(s)})'>Edit</button>
-        <button type="button" onclick="removeStudent('${s.id}')">Hapus</button>
-      </td>`;
-    tbody.appendChild(tr);
-  });
-}
-
-function openEditStudent(student) {
-  const dialog = document.getElementById('modal-edit-siswa');
-  const form = document.getElementById('form-edit-siswa');
-  Object.keys(student).forEach(k => { if (form.elements[k]) form.elements[k].value = student[k]; });
-  dialog.showModal();
-}
-
-document.getElementById('form-edit-siswa').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const data = Object.fromEntries(new FormData(e.target).entries());
-  const res = await AdminAPI.updateStudent(data);
-  if (res.success) {
-    document.getElementById('modal-edit-siswa').close();
-    loadStudents();
-  }
-});
-
-async function removeStudent(id) {
-  if (!confirm('Hapus data siswa ini?')) return;
-  const res = await AdminAPI.deleteStudent(id);
-  if (res.success) loadStudents();
-}
-
-// Switch Menu & Sub-menu
-document.querySelectorAll('[data-section]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.admin-section').forEach(sec => sec.classList.add('hidden'));
-    const target = document.getElementById(btn.dataset.section);
-    target.classList.remove('hidden');
-
-    if (btn.dataset.section === 'sec-siswa') loadStudents();
-    if (btn.dataset.category) {
-      document.getElementById('penilaian-category').value = btn.dataset.category;
-      document.getElementById('title-penilaian').textContent = btn.dataset.category;
+      rawData.forEach(item => {
+        const tipe = String(item.tipe || '').trim().toUpperCase();
+        const nilai = String(item.nilai || '').trim();
+        if (buckets[tipe] && nilai) buckets[tipe].push(nilai);
+      });
+      return buckets;
     }
-    if (btn.dataset.exam) {
-      document.getElementById('sumatif-exam-type').value = btn.dataset.exam;
-      document.getElementById('title-sumatif').textContent = btn.dataset.exam;
+
+    function renderMasterBuckets(buckets) {
+      MASTER_TYPES.forEach(tipe => {
+        const container = document.getElementById(`masterList_${tipe}`);
+        if (!container) return;
+
+        const items = [...new Set((buckets[tipe] || []).map(v => String(v).trim()).filter(Boolean))];
+        if (!items.length) {
+          container.innerHTML = '<span class="text-muted">Belum ada data.</span>';
+          return;
+        }
+
+        container.innerHTML = items.map(nilai => `
+          <span class="badge bg-primary-subtle text-primary border border-primary-subtle d-inline-flex align-items-center gap-2 px-3 py-2 rounded-pill">
+            <span>${escapeHtml(nilai)}</span>
+            <button type="button"
+                    class="btn-close"
+                    style="width:0.55rem;height:0.55rem;"
+                    aria-label="Hapus ${escapeHtml(nilai)}"
+                    data-master-delete="1"
+                    data-tipe="${escapeHtml(tipe)}"
+                    data-nilai="${escapeHtml(nilai)}"></button>
+          </span>
+        `).join('');
+      });
     }
-  });
-});
 
-// Submit Administrasi Penilaian
-document.getElementById('form-penilaian').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const fd = new FormData(e.target);
-  const fileObj = await fileToBase64(fd.get('file'));
-  const res = await AdminAPI.uploadAssessmentDoc({
-    category: fd.get('category'),
-    title: fd.get('title'),
-    file: fileObj
-  });
-  document.getElementById('status-penilaian').textContent = res.success
-    ? `Berhasil diunggah: ${res.url}`
-    : `Gagal: ${res.message}`;
-});
-
-// Submit Administrasi Sumatif / TKA
-document.getElementById('form-sumatif').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const fd = new FormData(e.target);
-  const payload = {
-    examType: fd.get('examType'),
-    namaKegiatan: fd.get('namaKegiatan'),
-    tanggal: fd.get('tanggal'),
-    waktu: fd.get('waktu'),
-    ruangKelas: fd.get('ruangKelas'),
-    mataPelajaran: fd.get('mataPelajaran'),
-    catatan: fd.get('catatan'),
-    files: {
-      daftarHadirPanitia: await fileToBase64(fd.get('daftarHadirPanitia')),
-      daftarHadirPengawas: await fileToBase64(fd.get('daftarHadirPengawas')),
-      daftarHadirPeserta: await fileToBase64(fd.get('daftarHadirPeserta')),
-      beritaAcara: await fileToBase64(fd.get('beritaAcara'))
+    async function loadMasterData() {
+      const res = await apiCall('get_master_data');
+      if (!res || !res.success) {
+        return showMasterAlert('danger', (res && res.message) || 'Gagal memuat Master Data.');
+      }
+      renderMasterBuckets(normalizeMasterBuckets(res.data));
     }
-  };
-  const res = await AdminAPI.uploadSummativeReport(payload);
-  document.getElementById('status-sumatif').textContent = res.success
-    ? `Berhasil disimpan (ID: ${res.id}).`
-    : `Gagal: ${res.message}`;
-});
 
-    (function highlightSidebarLink() {
-  const currentPath = window.location.pathname.split('/').pop() || 'dashboard-admin.html';
-  const currentJenis = new URLSearchParams(window.location.search).get('jenis') || '';
+    document.getElementById('masterForm')?.addEventListener('submit', async event => {
+      event.preventDefault();
+      const tipe = String(document.getElementById('masterTipe')?.value || '').trim();
+      const nilaiEl = document.getElementById('masterNilai');
+      const nilai = String(nilaiEl?.value || '').trim();
+      const btn = document.getElementById('btnSaveMaster');
 
-  document.querySelectorAll('#adminSidebarNav a.nav-link').forEach(link => {
-    const href = link.getAttribute('href') || '';
-    const [hrefPath, hrefQuery] = href.split('?');
-    const fileMatch = hrefPath.endsWith(currentPath);
-    const queryMatch = !hrefQuery || hrefQuery === `jenis=${currentJenis}`;
+      if (!tipe || !nilai) {
+        return showMasterAlert('warning', 'Pilih tipe dan isi nilai master data terlebih dahulu.');
+      }
 
-    if (fileMatch && queryMatch) {
-      link.classList.add('bg-primary-subtle', 'text-primary', 'fw-bold');
-      link.classList.remove('text-dark', 'text-secondary');
+      btn.disabled = true;
+      try {
+        const res = await apiCall('admin_save_master', { payload: { tipe, nilai } });
+        showMasterAlert(res.success ? 'success' : 'danger', res.message || 'Gagal menyimpan master data.');
+        if (res.success) {
+          nilaiEl.value = '';
+          masterLoaded = true;
+          await loadMasterData();
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('masterGroupsGrid')?.addEventListener('click', async event => {
+      const btn = event.target.closest('button[data-master-delete="1"]');
+      if (!btn) return;
+      const tipe = btn.getAttribute('data-tipe') || '';
+      const nilai = btn.getAttribute('data-nilai') || '';
+      if (!tipe || !nilai) return;
+      if (!window.confirm(`Hapus master data "${nilai}" (${tipe})?`)) return;
+
+      btn.disabled = true;
+      try {
+        const res = await apiCall('admin_delete_master', { payload: { tipe, nilai } });
+        showMasterAlert(res.success ? 'success' : 'danger', res.message || 'Gagal menghapus master data.');
+        if (res.success) {
+          await loadMasterData();
+        }
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    document.getElementById('btnRefreshMaster')?.addEventListener('click', () => loadMasterData());
+
+    // =========================================================
+    // 3. SECTION ROUTER, SIDEBAR ACTIVE STATE & OFFCANVAS
+    // =========================================================
+    function normalizeSectionFromHash(hashValue) {
+      const clean = String(hashValue || '').replace(/^#/, '').trim().toLowerCase();
+      return ALLOWED_SECTIONS.includes(clean) ? clean : 'ringkasan';
     }
-  });
-})();
-    
+
+    function closeMobileSidebarIfNeeded() {
+      if (window.innerWidth >= 992) return;
+      const sidebarEl = document.getElementById('adminSidebarOffcanvas');
+      if (!sidebarEl || !window.bootstrap?.Offcanvas) return;
+      bootstrap.Offcanvas.getInstance(sidebarEl)?.hide();
+    }
+
+    function updateSidebarActive(section) {
+      const nav = document.getElementById('adminSidebarNav');
+      if (!nav) return;
+
+      const currentFile = 'dashboard-admin.html';
+      const params = new URLSearchParams(window.location.search);
+      const currentJenis = String(params.get('jenis') || '').toLowerCase();
+
+      nav.querySelectorAll('a.nav-link').forEach(link => {
+        const href = (link.getAttribute('href') || '').trim();
+        const isSubmenuLink = Boolean(link.closest('.collapse'));
+        let matched = false;
+
+        if (href.startsWith('#')) {
+          matched = href === `#${section}`;
+        } else if (currentJenis && href.includes('?')) {
+          const [hrefPath, hrefQuery] = href.split('?');
+          const hrefJenis = String(new URLSearchParams(hrefQuery || '').get('jenis') || '').toLowerCase();
+          matched = hrefPath.endsWith(currentFile) && hrefJenis === currentJenis;
+        }
+
+        link.classList.toggle('active', matched);
+        link.classList.toggle('bg-primary-subtle', matched);
+        link.classList.toggle('text-primary', matched);
+        link.classList.toggle('fw-bold', matched);
+        link.classList.toggle('text-dark', !matched && !isSubmenuLink);
+        link.classList.toggle('text-secondary', !matched && isSubmenuLink);
+        link.classList.toggle('fw-semibold', !matched && !isSubmenuLink);
+
+        if (matched) link.setAttribute('aria-current', 'page');
+        else link.removeAttribute('aria-current');
+      });
+    }
+
+    async function switchSection(sectionName, options = {}) {
+      const target = normalizeSectionFromHash(sectionName);
+      document.querySelectorAll('[data-admin-section]').forEach(sec => {
+        const secKey = String(sec.getAttribute('data-admin-section') || '').toLowerCase();
+        sec.classList.toggle('d-none', secKey !== target);
+      });
+
+      if (options.updateHash && window.location.hash !== `#${target}`) {
+        history.replaceState(null, '', `#${target}`);
+      }
+
+      updateSidebarActive(target);
+      closeMobileSidebarIfNeeded();
+
+      if (target === 'data-master' && !masterLoaded) {
+        masterLoaded = true;
+        await loadMasterData();
+      } else if (target === 'ringkasan') {
+        await Promise.all([loadDashboardStats(), loadMonitoring()]);
+      }
+    }
+
+    window.switchSection = switchSection;
+
+    document.getElementById('adminSidebarNav')?.addEventListener('click', event => {
+      const link = event.target.closest('a.nav-link');
+      if (!link) return;
+      const href = (link.getAttribute('href') || '').trim();
+      if (!href.startsWith('#')) return;
+      event.preventDefault();
+      switchSection(href, { updateHash: true });
+    });
+
+    window.addEventListener('hashchange', () => {
+      switchSection(window.location.hash, { updateHash: false });
+    });
+
+    document.getElementById('btnRefreshTop')?.addEventListener('click', async () => {
+      const activeSection = normalizeSectionFromHash(window.location.hash);
+      if (activeSection === 'data-master') {
+        await loadMasterData();
+      } else {
+        await Promise.all([loadDashboardStats(), loadMonitoring()]);
+      }
+    });
+
+    async function initDashboard() {
+      await switchSection(window.location.hash, { updateHash: false });
+    }
   </script>
 </body>
 </html>
