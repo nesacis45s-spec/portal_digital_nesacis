@@ -51,7 +51,8 @@
             </div>
             <div class="mb-2">
               <label class="form-label small fw-semibold">Mata Pelajaran *</label>
-              <input type="text" id="mapel" class="form-control form-control-sm" required>
+              <div id="mapelList" class="border rounded-2 px-2 py-1 small" style="max-height: 140px; overflow-y: auto;">Memuat mapel...</div>
+              <div class="form-text">Boleh pilih lebih dari satu. Tambah mapel di Master Data.</div>
             </div>
             <div class="mb-2">
               <label class="form-label small fw-semibold">Username *</label>
@@ -121,7 +122,8 @@
             </div>
             <div class="mb-2">
               <label class="form-label small fw-semibold">Mata Pelajaran *</label>
-              <input type="text" id="editMapel" class="form-control form-control-sm" required>
+              <div id="editMapelList" class="border rounded-2 px-2 py-1 small" style="max-height: 140px; overflow-y: auto;">Memuat mapel...</div>
+              <div class="form-text">Boleh pilih lebih dari satu. Tambah mapel di Master Data.</div>
             </div>
             <div class="mb-2">
               <label class="form-label small fw-semibold">Status</label>
@@ -154,6 +156,7 @@
 
     const user = requireAuth('admin');
     if (user) {
+      loadMapel();
       loadUsers();
     }
 
@@ -204,6 +207,38 @@
       return result;
     }
 
+    let masterMapel = [];
+
+    function splitMapel(value) {
+      return String(value || '').split(';').map(m => m.trim()).filter(Boolean);
+    }
+
+    // Mapel lama yang belum ada di Master Data tetap ditampilkan agar tidak hilang saat diedit
+    function renderMapelChecks(containerId, selected = []) {
+      const items = [...masterMapel];
+      selected.forEach(s => {
+        if (!items.some(m => m.toLowerCase() === s.toLowerCase())) items.push(s);
+      });
+      const picked = selected.map(s => s.toLowerCase());
+      document.getElementById(containerId).innerHTML = items.length
+        ? items.map((m, i) => `
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="${containerId}-${i}" value="${escapeHtml(m)}" ${picked.includes(m.toLowerCase()) ? 'checked' : ''}>
+              <label class="form-check-label" for="${containerId}-${i}">${escapeHtml(m)}</label>
+            </div>`).join('')
+        : '<span class="text-muted">Belum ada mapel. Isi dulu di Master Data.</span>';
+    }
+
+    function getCheckedMapel(containerId) {
+      return [...document.querySelectorAll(`#${containerId} input:checked`)].map(el => el.value).join('; ');
+    }
+
+    async function loadMapel() {
+      const res = await apiCall('get_master_data');
+      masterMapel = res.success ? (res.data.MAPEL || []).map(String) : [];
+      renderMapelChecks('mapelList');
+    }
+
     async function loadUsers() {
       const res = await apiCall('admin_get_users');
       if (!res.success) {
@@ -235,7 +270,7 @@
               </div>
             </td>
             <td>${escapeHtml(u.username)}</td>
-            <td>${escapeHtml(u.mapel || '-')}</td>
+            <td>${splitMapel(u.mapel).map(m => `<span class="badge bg-primary-subtle text-primary me-1">${escapeHtml(m)}</span>`).join('') || '-'}</td>
             <td>${statusBadge}</td>
             <td class="text-end text-nowrap">
               <button type="button" class="btn btn-sm btn-outline-primary me-1" data-action="edit" data-id="${escapeHtml(u.id)}" title="Edit akun">
@@ -269,7 +304,7 @@
       document.getElementById('editNama').value = u.nama_lengkap || '';
       document.getElementById('editNip').value = u.nip_nuptk || '-';
       document.getElementById('editUsername').value = u.username || '';
-      document.getElementById('editMapel').value = u.mapel || '';
+      renderMapelChecks('editMapelList', splitMapel(u.mapel));
       document.getElementById('editStatus').value = u.role === 'admin' ? 'aktif' : (u.status || 'aktif');
       document.getElementById('editStatus').disabled = u.role === 'admin';
       document.getElementById('editUsername').disabled = u.role === 'admin';
@@ -287,12 +322,17 @@
       const payload = {
         nama_lengkap: document.getElementById('namaLengkap').value.trim(),
         nip_nuptk: document.getElementById('nipNuptk').value.trim() || '-',
-        mapel: document.getElementById('mapel').value.trim(),
+        mapel: getCheckedMapel('mapelList'),
         username: document.getElementById('username').value.trim(),
         password: document.getElementById('password').value || 'Guru123!',
         role: 'guru',
         status: 'aktif'
       };
+
+      if (!payload.mapel) {
+        btn.disabled = false;
+        return showAlert('warning', 'Pilih minimal satu mata pelajaran.');
+      }
 
       const res = await apiCall('admin_save_user', { payload });
       btn.disabled = false;
@@ -300,6 +340,7 @@
       showAlert(res.success ? 'success' : 'danger', res.message || 'Gagal menyimpan akun.');
       if (res.success) {
         e.target.reset();
+        renderMapelChecks('mapelList');
         loadUsers();
       }
     });
@@ -315,10 +356,15 @@
         nama_lengkap: document.getElementById('editNama').value.trim(),
         nip_nuptk: document.getElementById('editNip').value.trim() || '-',
         username: document.getElementById('editUsername').value.trim(),
-        mapel: document.getElementById('editMapel').value.trim(),
+        mapel: getCheckedMapel('editMapelList'),
         status: document.getElementById('editStatus').value,
         password: document.getElementById('editPassword').value.trim()
       };
+
+      if (!payload.mapel && payload.role !== 'admin') {
+        btn.disabled = false;
+        return window.alert('Pilih minimal satu mata pelajaran.');
+      }
 
       const res = await apiCall('admin_update_user', { payload });
       btn.disabled = false;
@@ -355,7 +401,7 @@
     document.getElementById('btnTemplateGuru').addEventListener('click', () => {
       const rows = [
         ['nama_lengkap', 'nip_nuptk', 'username', 'mapel', 'role', 'status', 'password'],
-        ['Budi Santoso, S.Pd.', '198501012010011001', 'budi.santoso', 'Informatika', 'guru', 'aktif', 'Guru123!'],
+        ['Budi Santoso, S.Pd.', '198501012010011001', 'budi.santoso', 'Informatika; Matematika', 'guru', 'aktif', 'Guru123!'],
         ['Siti Rahmawati, M.Pd.', '-', 'siti.rahmawati', 'Matematika', 'guru', 'aktif', 'Guru123!']
       ];
       const csv = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
