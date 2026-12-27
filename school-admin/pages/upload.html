@@ -160,9 +160,12 @@
       document.getElementById('pageTitle').textContent = `Upload • ${kategori}`;
       document.getElementById('userLabel').textContent = `${user.nama_lengkap} (${user.role})`;
       document.getElementById('btnBack').href = user.role === 'admin' ? '../dashboard-admin.html' : '../dashboard-guru.html';
-      document.getElementById('infoAkses').innerHTML = ['FILE RAPOR', 'LEGGER'].includes(kategori)
-        ? '<i class="bi bi-lock me-1"></i>Kategori ini hanya terlihat oleh Anda dan Admin.'
-        : '<i class="bi bi-globe me-1"></i>Unggahan di kategori ini tampil di Beranda dan bisa diunduh siapa saja. Jangan sertakan data pribadi atau nilai siswa.';
+      const akses = ['FILE RAPOR', 'LEGGER'].includes(kategori)
+        ? ['bi-lock', 'Kategori ini hanya terlihat oleh Anda dan Admin.']
+        : ['MATERI PEMBELAJARAN', 'MODUL BAHAN AJAR', 'MEDIA PEMBELAJARAN'].includes(kategori)
+          ? ['bi-globe', 'Unggahan di kategori ini tampil di Beranda dan bisa diunduh siapa saja. Jangan sertakan data pribadi atau nilai siswa.']
+          : ['bi-people', 'Tidak tampil di Beranda. Terlihat oleh Anda, guru semapel, dan Admin.'];
+      document.getElementById('infoAkses').innerHTML = `<i class="bi ${akses[0]} me-1"></i>${akses[1]}`;
       initMasterSelects();
       loadDocs();
     }
