@@ -44,6 +44,7 @@
       <div class="col-lg-5">
         <div class="card card-modern p-4 bg-white">
           <h6 class="fw-bold text-primary mb-3"><i class="bi bi-cloud-arrow-up me-2"></i>Unggah Dokumen Baru</h6>
+          <div class="small text-muted mb-3" id="infoAkses"></div>
           <div id="formAlert" class="alert d-none small py-2"></div>
 
           <form id="uploadForm">
@@ -159,6 +160,9 @@
       document.getElementById('pageTitle').textContent = `Upload • ${kategori}`;
       document.getElementById('userLabel').textContent = `${user.nama_lengkap} (${user.role})`;
       document.getElementById('btnBack').href = user.role === 'admin' ? '../dashboard-admin.html' : '../dashboard-guru.html';
+      document.getElementById('infoAkses').innerHTML = ['FILE RAPOR', 'LEGGER'].includes(kategori)
+        ? '<i class="bi bi-lock me-1"></i>Kategori ini hanya terlihat oleh Anda dan Admin.'
+        : '<i class="bi bi-globe me-1"></i>Unggahan di kategori ini tampil di Beranda dan bisa diunduh siapa saja. Jangan sertakan data pribadi atau nilai siswa.';
       initMasterSelects();
       loadDocs();
     }
