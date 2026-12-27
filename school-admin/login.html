@@ -16,38 +16,36 @@
   </style>
 </head>
 <body>
-  <div class="card login-card shadow-lg p-4 p-md-5 bg-white">
-    <div class="text-center mb-4">
-      <div class="bg-primary bg-opacity-10 text-primary rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 64px; height: 64px;">
-        <i class="bi bi-building-check fs-2"></i>
-      </div>
-      <h4 class="fw-bold text-primary mb-1">Administrasi Sekolah</h4>
-      <p class="text-muted small">Silakan masuk menggunakan akun Admin atau Guru</p>
-    </div>
-
-    <div id="alertBox" class="alert alert-danger d-none py-2 small" role="alert"></div>
-
-    <form id="loginForm">
-      <div class="mb-3">
-        <label class="form-label small fw-semibold">Username</label>
-        <div class="input-group">
-          <span class="input-group-text bg-light"><i class="bi bi-person"></i></span>
-          <input type="text" id="username" class="form-control" placeholder="Masukkan username" required>
-        </div>
-      </div>
-      <div class="mb-4">
-        <label class="form-label small fw-semibold">Password</label>
-        <div class="input-group">
-          <span class="input-group-text bg-light"><i class="bi bi-lock"></i></span>
-          <input type="password" id="password" class="form-control" placeholder="Masukkan password" required>
-        </div>
-      </div>
-      <button type="submit" id="btnSubmit" class="btn btn-primary w-100 py-2 fw-semibold">
-        <span class="spinner-border spinner-border-sm d-none me-2" id="spinner"></span>
-        Masuk ke Sistem
-      </button>
-    </form>
+  <div class="card card-modern shadow-sm border-0 p-4 p-md-5" style="max-width: 420px; width: 100%;">
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <a href="index.html" class="btn btn-sm btn-outline-primary">
+      <i class="bi bi-arrow-left me-1"></i>Kembali ke Beranda
+    </a>
+    <span class="badge bg-primary-subtle text-primary">NESACIS</span>
   </div>
+
+  <div class="text-center mb-4">
+    <div class="text-primary fs-2 mb-2"><i class="bi bi-shield-lock"></i></div>
+    <h1 class="h5 fw-bold text-primary mb-1">Masuk Sistem Administrasi</h1>
+    <p class="text-muted small mb-0">Gunakan akun Guru atau Admin yang terdaftar.</p>
+  </div>
+
+  <div id="alertBox" class="alert d-none small py-2" role="alert"></div>
+
+  <form id="loginForm">
+    <div class="mb-3">
+      <label for="username" class="form-label small fw-semibold">Username</label>
+      <input type="text" id="username" class="form-control" autocomplete="username" required>
+    </div>
+    <div class="mb-3">
+      <label for="password" class="form-label small fw-semibold">Password</label>
+      <input type="password" id="password" class="form-control" autocomplete="current-password" required>
+    </div>
+    <button type="submit" id="btnLogin" class="btn btn-primary w-100 fw-semibold py-2">
+      Masuk
+    </button>
+  </form>
+</div>
 
   <script src="assets/js/config.js"></script>
   <script src="assets/js/api.js"></script>
