@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Monitoring Kelengkapan - Sistem Administrasi Sekolah</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <style>
+    body { background-color: #f8fafc; font-family: 'Segoe UI', system-ui, sans-serif; }
+    .card-modern { border: none; border-radius: 14px; box-shadow: 0 2px 10px rgba(15,23,42,.05); }
+    th, td { white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <nav class="navbar bg-white border-bottom px-4 sticky-top">
+    <div class="d-flex align-items-center gap-3">
+      <a href="../dashboard-admin.html" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-arrow-left me-1"></i>Dashboard Admin
+      </a>
+      <span class="fw-bold text-primary">Monitoring Kelengkapan Administrasi</span>
+    </div>
+    <button id="btnExportCsv" class="btn btn-sm btn-primary">
+      <i class="bi bi-file-earmark-spreadsheet me-1"></i>Ekspor CSV
+    </button>
+  </nav>
+
+  <main class="container-fluid py-4 px-4">
+    <div class="card card-modern p-3 bg-white mb-3">
+      <div class="row g-2 align-items-center">
+        <div class="col-md-5">
+          <input type="search" id="filterNama" class="form-control form-control-sm" placeholder="Cari nama guru atau mata pelajaran...">
+        </div>
+        <div class="col-md-4">
+          <select id="filterStatus" class="form-select form-select-sm">
+            <option value="all">Semua Status Guru</option>
+            <option value="lengkap_semua">Lengkap 100% (8/8 kategori)</option>
+            <option value="belum_lengkap">Belum Lengkap / Ada yang Kosong</option>
+          </select>
+        </div>
+        <div class="col-md-3 text-md-end small text-muted" id="ringkasanCount">Memuat data...</div>
+      </div>
+    </div>
+
+    <div class="card card-modern bg-white">
+      <div class="table-responsive p-3">
+        <table class="table table-bordered table-hover align-middle small mb-0" id="monitoringTable">
+          <thead class="table-primary text-center">
+            <tr>
+              <th class="text-start">Nama Guru</th>
+              <th class="text-start">Mapel</th>
+              <th>Materi</th>
+              <th>Modul</th>
+              <th>Media</th>
+              <th>Asesmen</th>
+              <th>Sumatif</th>
+              <th>Remedial</th>
+              <th>Rapor</th>
+              <th>Legger</th>
+              <th>Persentase</th>
+            </tr>
+          </thead>
+          <tbody id="monitoringBody">
+            <tr><td colspan="11" class="text-center text-muted py-4">Memuat matriks kelengkapan...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script>
+    const KATEGORI_KEYS = [
+      'MATERI PEMBELAJARAN',
+      'MODUL BAHAN AJAR',
+      'MEDIA PEMBELAJARAN',
+      'SOAL DAN HASIL ASESMEN',
+      'KISI-KISI DAN SOAL SUMATIF',
+      'SOAL REMEDIAL',
+      'FILE RAPOR',
+      'LEGGER'
+    ];
+
+    let rowsData = [];
+    const user = requireAuth('admin');
+    if (user) loadMonitoring();
+
+    async function loadMonitoring() {
+      const res = await apiCall('admin_get_monitoring');
+      if (!res.success) {
+        document.getElementById('monitoringBody').innerHTML =
+          `<tr><td colspan="11" class="text-center text-danger py-4">${res.message || 'Gagal memuat data.'}</td></tr>`;
+        return;
+      }
+      rowsData = (res.data || []).map(item => {
+        const sk = item.status_kategori || {};
+        const lengkapCount = KATEGORI_KEYS.filter(k => sk[k] === 'Lengkap').length;
+        const pct = Math.round((lengkapCount / KATEGORI_KEYS.length) * 100);
+        return { ...item, lengkapCount, pct };
+      });
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const q = document.getElementById('filterNama').value.trim().toLowerCase();
+      const st = document.getElementById('filterStatus').value;
+
+      const filtered = rowsData.filter(r => {
+        const matchText = !q ||
+          String(r.nama_guru).toLowerCase().includes(q) ||
+          String(r.mapel).toLowerCase().includes(q);
+        const matchStatus =
+          st === 'all' ||
+          (st === 'lengkap_semua' && r.pct === 100) ||
+          (st === 'belum_lengkap' && r.pct < 100);
+        return matchText && matchStatus;
+      });
+
+      document.getElementById('ringkasanCount').textContent = `Menampilkan ${filtered.length} dari ${rowsData.length} guru`;
+      renderTable(filtered);
+    }
+
+    function badgeStatus(val) {
+      if (val === 'Lengkap') return '<span class="badge bg-success-subtle text-success">Lengkap</span>';
+      if (val === 'Belum lengkap') return '<span class="badge bg-warning-subtle text-warning">Belum lengkap</span>';
+      return '<span class="badge bg-secondary-subtle text-secondary">Belum ada upload</span>';
+    }
+
+    function renderTable(list) {
+      const tbody = document.getElementById('monitoringBody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="11" class="text-center text-muted py-4">Tidak ada data sesuai filter.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = list.map(r => {
+        const sk = r.status_kategori || {};
+        return `
+          <tr>
+            <td class="fw-semibold">${r.nama_guru}</td>
+            <td>${r.mapel || '-'}</td>
+            ${KATEGORI_KEYS.map(k => `<td class="text-center">${badgeStatus(sk[k])}</td>`).join('')}
+            <td class="text-center fw-bold text-primary">${r.pct}%</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    document.getElementById('filterNama').addEventListener('input', applyFilters);
+    document.getElementById('filterStatus').addEventListener('change', applyFilters);
+
+    document.getElementById('btnExportCsv').addEventListener('click', () => {
+      const headers = ['Nama Guru', 'Mapel', ...KATEGORI_KEYS, 'Persentase'];
+      const lines = [headers.join(';')];
+      rowsData.forEach(r => {
+        const sk = r.status_kategori || {};
+        const cols = [
+          `"${String(r.nama_guru).replace(/"/g, '""')}"`,
+          `"${String(r.mapel || '-').replace(/"/g, '""')}"`,
+          ...KATEGORI_KEYS.map(k => `"${sk[k] || 'Belum ada upload'}"`),
+          `"${r.pct}%"`
+        ];
+        lines.push(cols.join(';'));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `monitoring-administrasi-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+    });
+  </script>
+</body>
+</html>
