@@ -1,4 +1,4 @@
-const APP_CONFIG = {
+window.APP_CONFIG = {
   SCHOOL_NAME: "Sistem Administrasi Sekolah",
   // Ganti dengan URL Web App hasil Deploy Google Apps Script Anda
   API_URL: "https://script.google.com/macros/s/AKfycbwFNXOzeBLt-Pf7NqOGJ8MH24cw6dDcyQADwtjrg96wemQpAqmyp4prSHrwuN1KBtqGTw/exec",
