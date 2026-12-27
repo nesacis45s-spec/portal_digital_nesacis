@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Administrasi Sumatif / TKA - Sistem Administrasi Guru Digital NESACIS</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/css/style.css" rel="stylesheet">
+</head>
+<body class="bg-light">
+  <nav class="navbar bg-white border-bottom px-4 sticky-top">
+    <div class="d-flex align-items-center gap-3">
+      <a href="../dashboard-admin.html" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-arrow-left me-1"></i>Dashboard Admin
+      </a>
+      <span class="fw-bold text-primary">Administrasi Sumatif / TKA</span>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <button type="button" id="btnRefreshSumatif" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-arrow-clockwise me-1"></i>Muat Ulang
+      </button>
+      <button type="button" id="btnLogout" class="btn btn-sm btn-outline-danger">
+        <i class="bi bi-box-arrow-right me-1"></i>Keluar
+      </button>
+    </div>
+  </nav>
+
+  <main class="container py-4">
+    <div id="alertBox" class="alert d-none small py-2" role="alert"></div>
+
+    <!-- Form Unggah Kegiatan -->
+    <div class="card border-0 shadow-sm rounded-4 bg-white p-4 mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+          <h6 class="fw-bold text-primary mb-0">
+            <i class="bi bi-clipboard-check me-2"></i>Form Unggah Administrasi Kegiatan
+          </h6>
+          <div class="text-muted small">Pilih jenis kegiatan lalu lengkapi berita acara dan daftar hadir.</div>
+        </div>
+
+        <ul class="nav nav-pills small" id="jenisTabs">
+          <li class="nav-item">
+            <button type="button" class="nav-link active" data-jenis="SAS">Sumatif Akhir Semester</button>
+          </li>
+          <li class="nav-item">
+            <button type="button" class="nav-link" data-jenis="SAJ">Sumatif Akhir Jenjang</button>
+          </li>
+          <li class="nav-item">
+            <button type="button" class="nav-link" data-jenis="TKA">TKA</button>
+          </li>
+        </ul>
+      </div>
+
+      <form id="sumatifTkaForm" class="row g-3">
+        <div class="col-md-3">
+          <label for="jenisKegiatan" class="form-label small fw-semibold">Jenis Kegiatan *</label>
+          <select id="jenisKegiatan" class="form-select form-select-sm" required>
+            <option value="SAS">Sumatif Akhir Semester (SAS)</option>
+            <option value="SAJ">Sumatif Akhir Jenjang (SAJ)</option>
+            <option value="TKA">TKA</option>
+          </select>
+        </div>
+
+        <div class="col-md-5">
+          <label for="namaKegiatan" class="form-label small fw-semibold">Nama Kegiatan *</label>
+          <input type="text" id="namaKegiatan" class="form-control form-control-sm"
+                 placeholder="Contoh: Pelaksanaan SAS Ganjil TP 2026/2027" required>
+        </div>
+
+        <div class="col-md-2">
+          <label for="tanggalKegiatan" class="form-label small fw-semibold">Tanggal *</label>
+          <input type="date" id="tanggalKegiatan" class="form-control form-control-sm" required>
+        </div>
+
+        <div class="col-md-2">
+          <label for="waktuKegiatan" class="form-label small fw-semibold">Waktu *</label>
+          <input type="text" id="waktuKegiatan" class="form-control form-control-sm"
+                 placeholder="07.30 - 09.30 WIB" required>
+        </div>
+
+        <div class="col-md-6">
+          <label for="ruangKelas" class="form-label small fw-semibold">Ruang / Kelas *</label>
+          <input type="text" id="ruangKelas" class="form-control form-control-sm"
+                 placeholder="Contoh: Ruang Lab 1 / Kelas IX-A" required>
+        </div>
+
+        <div class="col-md-6">
+          <label for="mataPelajaran" class="form-label small fw-semibold">Mata Pelajaran *</label>
+          <input type="text" id="mataPelajaran" class="form-control form-control-sm"
+                 placeholder="Contoh: Matematika" required>
+        </div>
+
+        <div class="col-md-6">
+          <label for="fileHadirPanitia" class="form-label small fw-semibold">Unggah Daftar Hadir Panitia *</label>
+          <input type="file" id="fileHadirPanitia" class="form-control form-control-sm" required>
+        </div>
+
+        <div class="col-md-6">
+          <label for="fileHadirPengawas" class="form-label small fw-semibold">Unggah Daftar Hadir Pengawas *</label>
+          <input type="file" id="fileHadirPengawas" class="form-control form-control-sm" required>
+        </div>
+
+        <div class="col-md-6">
+          <label for="fileHadirPeserta" class="form-label small fw-semibold">Unggah Daftar Hadir Peserta *</label>
+          <input type="file" id="fileHadirPeserta" class="form-control form-control-sm" required>
+        </div>
+
+        <div class="col-md-6">
+          <label for="fileBeritaAcara" class="form-label small fw-semibold">Unggah Berita Acara *</label>
+          <input type="file" id="fileBeritaAcara" class="form-control form-control-sm" required>
+        </div>
+
+        <div class="col-12">
+          <label for="catatanKegiatan" class="form-label small fw-semibold">Catatan Kegiatan</label>
+          <textarea id="catatanKegiatan" rows="3" class="form-control form-control-sm"
+                    placeholder="Catat kendala teknis, kehadiran peserta, atau keterangan tambahan..."></textarea>
+        </div>
+
+        <div class="col-12 d-flex justify-content-end">
+          <button type="submit" id="btnSimpanSumatif" class="btn btn-primary btn-sm px-4 py-2 fw-semibold">
+            <i class="bi bi-cloud-arrow-up me-1"></i>Simpan Administrasi Kegiatan
+          </button>
+        </div>
+      </form>
+    </div>
+
+    <!-- Tabel Riwayat -->
+    <div class="card border-0 shadow-sm rounded-4 bg-white p-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h6 class="fw-bold text-primary mb-0">Riwayat Administrasi Sumatif / TKA</h6>
+        <div class="d-flex gap-2">
+          <select id="filterJenisKegiatan" class="form-select form-select-sm" style="width: 220px;">
+            <option value="">Semua Jenis Kegiatan</option>
+            <option value="SAS">Sumatif Akhir Semester (SAS)</option>
+            <option value="SAJ">Sumatif Akhir Jenjang (SAJ)</option>
+            <option value="TKA">TKA</option>
+          </select>
+          <input type="search" id="searchSumatif" class="form-control form-control-sm"
+                 style="width: 220px;" placeholder="Cari kegiatan, ruang, mapel...">
+        </div>
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Jenis</th>
+              <th>Kegiatan &amp; Jadwal</th>
+              <th>Ruang / Mapel</th>
+              <th>Berkas Drive (ID)</th>
+              <th>Catatan</th>
+            </tr>
+          </thead>
+          <tbody id="sumatifTableBody">
+            <tr><td colspan="5" class="text-center text-muted py-4">Memuat data kegiatan...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/auth.js"></script>
+  <script>
+    let sumatifList = [];
+
+    const currentUser = requireAuth('admin');
+    if (currentUser) {
+      syncJenisFromQuery();
+      loadSumatifTka();
+    }
+
+    document.getElementById('btnLogout')?.addEventListener('click', () => logoutSystem('../login.html'));
+    document.getElementById('btnRefreshSumatif')?.addEventListener('click', () => loadSumatifTka());
+
+    function showAlert(type, msg) {
+      const el = document.getElementById('alertBox');
+      el.className = `alert alert-${type} small py-2`;
+      el.textContent = msg;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function setJenisKegiatan(jenis) {
+      const normalized = ['SAS', 'SAJ', 'TKA'].includes(String(jenis || '').toUpperCase())
+        ? String(jenis).toUpperCase()
+        : 'SAS';
+
+      document.getElementById('jenisKegiatan').value = normalized;
+      document.querySelectorAll('#jenisTabs .nav-link').forEach(btn => {
+        btn.classList.toggle('active', btn.getAttribute('data-jenis') === normalized);
+      });
+    }
+
+    function syncJenisFromQuery() {
+      const params = new URLSearchParams(window.location.search);
+      const jenisParam = String(params.get('jenis') || '').toUpperCase();
+      if (['SAS', 'SAJ', 'TKA'].includes(jenisParam)) {
+        setJenisKegiatan(jenisParam);
+        document.getElementById('filterJenisKegiatan').value = jenisParam;
+      }
+    }
+
+    document.querySelectorAll('#jenisTabs .nav-link').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const jenis = btn.getAttribute('data-jenis');
+        setJenisKegiatan(jenis);
+        document.getElementById('filterJenisKegiatan').value = jenis;
+        loadSumatifTka();
+      });
+    });
+
+    document.getElementById('jenisKegiatan').addEventListener('change', (e) => {
+      setJenisKegiatan(e.target.value);
+    });
+
+    function readFilePayload(inputId, label) {
+      return new Promise((resolve, reject) => {
+        const file = document.getElementById(inputId)?.files?.[0];
+        if (!file) {
+          return reject(new Error(`Berkas ${label} wajib dipilih.`));
+        }
+        const maxMb = (window.APP_CONFIG && APP_CONFIG.MAX_FILE_SIZE_MB) || 25;
+        if (file.size > maxMb * 1024 * 1024) {
+          return reject(new Error(`Ukuran ${label} melebihi batas ${maxMb} MB.`));
+        }
+        const reader = new FileReader();
+        reader.onload = () => {
+          const raw = String(reader.result || '');
+          const idx = raw.indexOf(',');
+          resolve({
+            file_name: file.name,
+            mime_type: file.type || 'application/octet-stream',
+            base64_data: idx >= 0 ? raw.slice(idx + 1) : raw
+          });
+        };
+        reader.onerror = () => reject(new Error(`Gagal membaca berkas ${label}.`));
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function getFilteredSumatif() {
+      const jenisFilter = document.getElementById('filterJenisKegiatan').value.trim().toUpperCase();
+      const q = document.getElementById('searchSumatif').value.trim().toLowerCase();
+
+      return sumatifList.filter(item => {
+        const matchJenis = !jenisFilter || String(item.jenis_kegiatan || '').toUpperCase() === jenisFilter;
+        const matchQ = !q ||
+          String(item.nama_kegiatan || '').toLowerCase().includes(q) ||
+          String(item.ruang_kelas || '').toLowerCase().includes(q) ||
+          String(item.mata_pelajaran || '').toLowerCase().includes(q) ||
+          String(item.catatan || '').toLowerCase().includes(q);
+        return matchJenis && matchQ;
+      });
+    }
+
+    function renderSumatif(list) {
+      const tbody = document.getElementById('sumatifTableBody');
+      if (!list.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Belum ada data kegiatan Sumatif / TKA.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = list.map(item => {
+        const jenis = String(item.jenis_kegiatan || '').toUpperCase();
+        const badgeClass = jenis === 'TKA'
+          ? 'bg-dark-subtle text-dark'
+          : (jenis === 'SAJ' ? 'bg-info-subtle text-info-emphasis' : 'bg-primary-subtle text-primary');
+
+        return `
+          <tr>
+            <td><span class="badge ${badgeClass}">${escapeHtml(jenis)}</span></td>
+            <td>
+              <div class="fw-semibold">${escapeHtml(item.nama_kegiatan)}</div>
+              <div class="text-muted" style="font-size:0.75rem;">
+                ${escapeHtml(item.tanggal)} &bull; ${escapeHtml(item.waktu)}
+              </div>
+            </td>
+            <td>
+              <div>${escapeHtml(item.ruang_kelas)}</div>
+              <div class="text-muted" style="font-size:0.75rem;">${escapeHtml(item.mata_pelajaran)}</div>
+            </td>
+            <td style="font-size:0.75rem;">
+              <div>Panitia: <code>${escapeHtml(item.file_panitia_id || '-')}</code></div>
+              <div>Pengawas: <code>${escapeHtml(item.file_pengawas_id || '-')}</code></div>
+              <div>Peserta: <code>${escapeHtml(item.file_peserta_id || '-')}</code></div>
+              <div>Berita Acara: <code>${escapeHtml(item.file_berita_acara_id || '-')}</code></div>
+            </td>
+            <td style="max-width: 220px;">${escapeHtml(item.catatan || '-')}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    async function loadSumatifTka() {
+      const filterJenis = document.getElementById('filterJenisKegiatan').value;
+      const res = await apiCall('admin_list_sumatif_tka', {
+        payload: filterJenis ? { jenis_kegiatan: filterJenis } : {}
+      });
+
+      if (!res.success) {
+        return showAlert('danger', res.message || 'Gagal memuat riwayat Sumatif / TKA.');
+      }
+
+      sumatifList = Array.isArray(res.data) ? res.data : [];
+      renderSumatif(getFilteredSumatif());
+    }
+
+    document.getElementById('filterJenisKegiatan').addEventListener('change', () => loadSumatifTka());
+    document.getElementById('searchSumatif').addEventListener('input', () => renderSumatif(getFilteredSumatif()));
+
+    document.getElementById('sumatifTkaForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btnSimpanSumatif');
+      btn.disabled = true;
+
+      try {
+        const [panitia, pengawas, peserta, beritaAcara] = await Promise.all([
+          readFilePayload('fileHadirPanitia', 'Daftar Hadir Panitia'),
+          readFilePayload('fileHadirPengawas', 'Daftar Hadir Pengawas'),
+          readFilePayload('fileHadirPeserta', 'Daftar Hadir Peserta'),
+          readFilePayload('fileBeritaAcara', 'Berita Acara')
+        ]);
+
+        const jenisKegiatan = document.getElementById('jenisKegiatan').value;
+        const payload = {
+          jenis_kegiatan: jenisKegiatan,
+          nama_kegiatan: document.getElementById('namaKegiatan').value.trim(),
+          tanggal: document.getElementById('tanggalKegiatan').value,
+          waktu: document.getElementById('waktuKegiatan').value.trim(),
+          ruang_kelas: document.getElementById('ruangKelas').value.trim(),
+          mata_pelajaran: document.getElementById('mataPelajaran').value.trim(),
+          catatan_kegiatan: document.getElementById('catatanKegiatan').value.trim(),
+          file_hadir_panitia: panitia,
+          file_hadir_pengawas: pengawas,
+          file_hadir_peserta: peserta,
+          file_berita_acara: beritaAcara
+        };
+
+        const res = await apiCall('admin_upload_sumatif_tka', { payload });
+        showAlert(res.success ? 'success' : 'danger', res.message || 'Gagal menyimpan administrasi kegiatan.');
+
+        if (res.success) {
+          document.getElementById('sumatifTkaForm').reset();
+          setJenisKegiatan(jenisKegiatan);
+          document.getElementById('filterJenisKegiatan').value = jenisKegiatan;
+          await loadSumatifTka();
+        }
+      } catch (err) {
+        showAlert('danger', err && err.message ? err.message : 'Terjadi kesalahan saat menyiapkan berkas.');
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
