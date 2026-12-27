@@ -56,78 +56,151 @@
   <script>
     let parsedStudents = [];
 
-    document.getElementById('btn-download-template').addEventListener('click', () => {
-      const rows = [
-        { nisn: '0012345678', nis: '2026001', nama: 'Contoh Siswa', jk: 'L', kelas: 'VII A', status: 'Aktif' }
-      ];
-      const ws = XLSX.utils.json_to_sheet(rows);
-      const wb = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(wb, ws, 'TemplateSiswa');
-      XLSX.writeFile(wb, 'format_import_data_siswa.xlsx');
+// Normalisasi header Excel (NISN, nisn, Nama Siswa, JK, Kelas, Status)
+function normalizeStudentRow(raw, idx) {
+  const map = {};
+  Object.keys(raw || {}).forEach((k) => {
+    const cleanKey = String(k).toLowerCase().trim().replace(/\s+/g, '_');
+    map[cleanKey] = raw[k];
+  });
+
+  const nisn = String(map.nisn ?? '').trim();
+  const nis = String(map.nis ?? '').trim();
+  const nama = String(map.nama ?? map.nama_siswa ?? '').trim();
+  const jk = String(map.jk ?? map.jenis_kelamin ?? '').trim();
+  const kelas = String(map.kelas ?? map.rombel ?? '').trim();
+  const status = String(map.status ?? 'Aktif').trim() || 'Aktif';
+
+  if (!nisn && !nis && !nama) return null;
+
+  return {
+    id: `SIS-${Date.now()}-${idx + 1}`,
+    nisn,
+    nis,
+    nama,
+    jk,
+    kelas,
+    status
+  };
+}
+
+function renderStudentsTable(students) {
+  const tbody = document.querySelector('#table-siswa tbody');
+  tbody.innerHTML = '';
+
+  if (!Array.isArray(students) || students.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="7">Belum ada data siswa.</td></tr>';
+    return;
+  }
+
+  students.forEach((s) => {
+    const tr = document.createElement('tr');
+    tr.dataset.id = s.id;
+
+    const cells = [s.nisn, s.nis, s.nama, s.jk, s.kelas, s.status];
+    cells.forEach((val) => {
+      const td = document.createElement('td');
+      td.textContent = val ?? '';
+      tr.appendChild(td);
     });
 
-    document.getElementById('input-excel-siswa').addEventListener('change', async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const buf = await file.arrayBuffer();
-      const wb = XLSX.read(buf, { type: 'array' });
-      const sheet = wb.Sheets[wb.SheetNames[0]];
-      parsedStudents = XLSX.utils.sheet_to_json(sheet);
-      alert(`Terbaca ${parsedStudents.length} baris siswa. Klik "Import Data" untuk menyimpan.`);
-    });
+    const tdAction = document.createElement('td');
 
-    document.getElementById('btn-import-siswa').addEventListener('click', async () => {
-      if (!parsedStudents.length) return alert('Pilih file Excel terlebih dahulu.');
-      const res = await AdminAPI.importStudents(parsedStudents);
-      if (res.success) {
-        parsedStudents = [];
-        loadStudents();
-      } else {
-        alert(res.message);
-      }
-    });
+    const btnEdit = document.createElement('button');
+    btnEdit.type = 'button';
+    btnEdit.textContent = 'Edit';
+    btnEdit.addEventListener('click', () => openEditStudent(s));
 
-    async function loadStudents() {
-      const res = await AdminAPI.getStudents();
-      const tbody = document.querySelector('#table-siswa tbody');
-      tbody.innerHTML = '';
-      (res.data || []).forEach(s => {
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td>${s.nisn}</td><td>${s.nis}</td><td>${s.nama}</td><td>${s.jk}</td>
-          <td>${s.kelas}</td><td>${s.status}</td>
-          <td>
-            <button type="button" onclick='openEditStudent(${JSON.stringify(s)})'>Edit</button>
-            <button type="button" onclick="removeStudent('${s.id}')">Hapus</button>
-          </td>`;
-        tbody.appendChild(tr);
-      });
+    const btnDelete = document.createElement('button');
+    btnDelete.type = 'button';
+    btnDelete.textContent = 'Hapus';
+    btnDelete.addEventListener('click', () => removeStudent(s.id));
+
+    tdAction.append(btnEdit, ' ', btnDelete);
+    tr.appendChild(tdAction);
+    tbody.appendChild(tr);
+  });
+}
+
+// Baca file Excel/CSV
+document.getElementById('input-excel-siswa').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  parsedStudents = [];
+  if (!file) return;
+
+  try {
+    const buf = await file.arrayBuffer();
+    const wb = XLSX.read(buf, { type: 'array' });
+    const firstSheet = wb.Sheets[wb.SheetNames[0]];
+    const rawRows = XLSX.utils.sheet_to_json(firstSheet, { defval: '' });
+
+    parsedStudents = rawRows
+      .map((row, i) => normalizeStudentRow(row, i))
+      .filter(Boolean);
+
+    alert(
+      parsedStudents.length
+        ? `Terbaca ${parsedStudents.length} data siswa. Klik "Import Data" untuk menyimpan.`
+        : 'Tidak ada baris valid ditemukan. Periksa header sesuai format import.'
+    );
+  } catch (err) {
+    console.error(err);
+    alert('Gagal membaca file Excel: ' + err.message);
+  }
+});
+
+// Klik tombol Import Data
+document.getElementById('btn-import-siswa').addEventListener('click', async () => {
+  const btn = document.getElementById('btn-import-siswa');
+  const fileInput = document.getElementById('input-excel-siswa');
+
+  if (!parsedStudents.length) {
+    alert('Pilih file Excel terlebih dahulu.');
+    return;
+  }
+
+  btn.disabled = true;
+  const oldText = btn.textContent;
+  btn.textContent = 'Mengimport...';
+
+  try {
+    const res = await AdminAPI.importStudents(parsedStudents);
+    if (!res || !res.success) {
+      throw new Error((res && res.message) || 'Import gagal di server.');
     }
 
-    function openEditStudent(student) {
-      const dialog = document.getElementById('modal-edit-siswa');
-      const form = document.getElementById('form-edit-siswa');
-      Object.keys(student).forEach(k => { if (form.elements[k]) form.elements[k].value = student[k]; });
-      dialog.showModal();
+    // Jika backend mengembalikan data terbaru, render langsung; jika tidak, ambil ulang dari sheet
+    if (Array.isArray(res.data) && res.data.length > 0) {
+      renderStudentsTable(res.data);
+    } else {
+      await loadStudents();
     }
 
-    document.getElementById('form-edit-siswa').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const data = Object.fromEntries(new FormData(e.target).entries());
-      const res = await AdminAPI.updateStudent(data);
-      if (res.success) {
-        document.getElementById('modal-edit-siswa').close();
-        loadStudents();
-      }
-    });
+    alert(`Berhasil mengimport ${res.imported ?? parsedStudents.length} data siswa.`);
+    parsedStudents = [];
+    fileInput.value = '';
+  } catch (err) {
+    console.error(err);
+    alert('Gagal import data: ' + err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = oldText;
+  }
+});
 
-    async function removeStudent(id) {
-      if (!confirm('Hapus data siswa ini?')) return;
-      const res = await AdminAPI.deleteStudent(id);
-      if (res.success) loadStudents();
+async function loadStudents() {
+  try {
+    const res = await AdminAPI.getStudents();
+    if (!res || !res.success) {
+      throw new Error((res && res.message) || 'Gagal memuat data siswa.');
     }
-
-    loadStudents();
+    renderStudentsTable(res.data || []);
+  } catch (err) {
+    console.error(err);
+    const tbody = document.querySelector('#table-siswa tbody');
+    tbody.innerHTML = `<tr><td colspan="7">Gagal memuat data: ${err.message}</td></tr>`;
+  }
+}
   </script>
 </body>
 </html>
