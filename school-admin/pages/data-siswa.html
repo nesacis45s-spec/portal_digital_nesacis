@@ -1,517 +1,131 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Data Siswa - Sistem Administrasi Sekolah</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
-  <link href="../assets/css/style.css" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Data Siswa - Admin</title>
+  <link rel="stylesheet" href="../assets/css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 </head>
 <body>
-  <nav class="navbar bg-white border-bottom px-4 sticky-top">
-    <div class="d-flex align-items-center gap-3">
-      <a href="../dashboard-admin.html" class="btn btn-sm btn-outline-primary">
-        <i class="bi bi-arrow-left me-1"></i>Dashboard Admin
-      </a>
-      <span class="fw-bold text-primary">Manajemen Data Siswa</span>
-    </div>
-    <div class="d-flex flex-wrap align-items-center gap-2">
-      <button type="button" id="btnLogout" class="btn btn-sm btn-outline-danger">
-        <i class="bi bi-box-arrow-right me-1"></i>Keluar
-      </button>
-    </div>
-  </nav>
+  <header>
+    <h1>Data Siswa</h1>
+    <a href="../dashboard-admin.html">Kembali ke Dashboard</a>
+  </header>
 
-  <main class="container py-4">
-    <div id="alertBox" class="alert d-none small py-2" role="alert"></div>
-
-    <div class="row g-4">
-  <div class="toolbar">
-    <h2>Data Siswa</h2>
-    <div>
+  <main>
+    <div class="toolbar">
       <button id="btn-download-template" type="button">Download Format Excel</button>
       <input type="file" id="input-excel-siswa" accept=".xlsx,.xls,.csv" />
       <button id="btn-import-siswa" type="button">Import Data</button>
     </div>
-  </div>
 
-  <table id="table-siswa">
-    <thead>
-      <tr>
-        <th>NISN</th><th>NIS</th><th>Nama</th><th>JK</th><th>Kelas</th><th>Status</th><th>Aksi</th>
-      </tr>
-    </thead>
-    <tbody></tbody>
-  </table>
+    <table id="table-siswa">
+      <thead>
+        <tr>
+          <th>NISN</th><th>NIS</th><th>Nama</th><th>JK</th><th>Kelas</th><th>Status</th><th>Aksi</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
 
-  <!-- Modal Edit Siswa -->
-  <dialog id="modal-edit-siswa">
-    <form id="form-edit-siswa" method="dialog">
-      <h3>Edit Data Siswa</h3>
-      <input type="hidden" name="id" />
-      <label>NISN <input name="nisn" required /></label>
-      <label>NIS <input name="nis" required /></label>
-      <label>Nama <input name="nama" required /></label>
-      <label>JK <select name="jk"><option value="L">L</option><option value="P">P</option></select></label>
-      <label>Kelas <input name="kelas" required /></label>
-      <label>Status <select name="status"><option>Aktif</option><option>Mutasi</option><option>Lulus</option></select></label>
-      <menu>
-        <button value="cancel">Batal</button>
-        <button type="submit">Simpan</button>
-      </menu>
-    </form>
-  </dialog>
-    </div>
-    
-  </div>
+    <dialog id="modal-edit-siswa">
+      <form id="form-edit-siswa" method="dialog">
+        <h3>Edit Data Siswa</h3>
+        <input type="hidden" name="id" />
+        <label>NISN <input name="nisn" required /></label>
+        <label>NIS <input name="nis" required /></label>
+        <label>Nama <input name="nama" required /></label>
+        <label>JK <select name="jk"><option value="L">L</option><option value="P">P</option></select></label>
+        <label>Kelas <input name="kelas" required /></label>
+        <label>Status <select name="status"><option>Aktif</option><option>Mutasi</option><option>Lulus</option></select></label>
+        <menu>
+          <button value="cancel">Batal</button>
+          <button type="submit">Simpan</button>
+        </menu>
+      </form>
+    </dialog>
+  </main>
 
   <script src="../assets/js/config.js"></script>
-  <script src="../assets/js/api.js"></script>
   <script src="../assets/js/auth.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="../assets/js/utils.js"></script>
+  <script src="../assets/js/api.js"></script>
   <script>
+    let parsedStudents = [];
 
-    // Helper konversi file ke Base64
-function fileToBase64(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const base64 = reader.result.split(',')[1];
-      resolve({ name: file.name, mimeType: file.type, base64 });
-    };
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
-}
-
-// Download template Excel Data Siswa
-document.getElementById('btn-download-template').addEventListener('click', () => {
-  const rows = [
-    { nisn: '0012345678', nis: '2026001', nama: 'Contoh Siswa', jk: 'L', kelas: 'VII A', status: 'Aktif' }
-  ];
-  const ws = XLSX.utils.json_to_sheet(rows);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, 'TemplateSiswa');
-  XLSX.writeFile(wb, 'format_import_data_siswa.xlsx');
-});
-
-// Import Excel Data Siswa
-let parsedStudents = [];
-document.getElementById('input-excel-siswa').addEventListener('change', async (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
-  const buf = await file.arrayBuffer();
-  const wb = XLSX.read(buf, { type: 'array' });
-  const sheet = wb.Sheets[wb.SheetNames[0]];
-  parsedStudents = XLSX.utils.sheet_to_json(sheet);
-  alert(`Terbaca ${parsedStudents.length} baris siswa. Klik "Import Data" untuk menyimpan.`);
-});
-
-document.getElementById('btn-import-siswa').addEventListener('click', async () => {
-  if (!parsedStudents.length) return alert('Pilih file Excel terlebih dahulu.');
-  const res = await AdminAPI.importStudents(parsedStudents);
-  if (res.success) {
-    parsedStudents = [];
-    loadStudents();
-  } else {
-    alert(res.message);
-  }
-});
-
-// Render, Edit & Hapus Data Siswa
-async function loadStudents() {
-  const res = await AdminAPI.getStudents();
-  const tbody = document.querySelector('#table-siswa tbody');
-  tbody.innerHTML = '';
-  (res.data || []).forEach(s => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td>${s.nisn}</td><td>${s.nis}</td><td>${s.nama}</td><td>${s.jk}</td>
-      <td>${s.kelas}</td><td>${s.status}</td>
-      <td>
-        <button type="button" onclick='openEditStudent(${JSON.stringify(s)})'>Edit</button>
-        <button type="button" onclick="removeStudent('${s.id}')">Hapus</button>
-      </td>`;
-    tbody.appendChild(tr);
-  });
-}
-
-function openEditStudent(student) {
-  const dialog = document.getElementById('modal-edit-siswa');
-  const form = document.getElementById('form-edit-siswa');
-  Object.keys(student).forEach(k => { if (form.elements[k]) form.elements[k].value = student[k]; });
-  dialog.showModal();
-}
-
-document.getElementById('form-edit-siswa').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const data = Object.fromEntries(new FormData(e.target).entries());
-  const res = await AdminAPI.updateStudent(data);
-  if (res.success) {
-    document.getElementById('modal-edit-siswa').close();
-    loadStudents();
-  }
-});
-
-async function removeStudent(id) {
-  if (!confirm('Hapus data siswa ini?')) return;
-  const res = await AdminAPI.deleteStudent(id);
-  if (res.success) loadStudents();
-}
-
-// Switch Menu & Sub-menu
-document.querySelectorAll('[data-section]').forEach(btn => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.admin-section').forEach(sec => sec.classList.add('hidden'));
-    const target = document.getElementById(btn.dataset.section);
-    target.classList.remove('hidden');
-
-    if (btn.dataset.section === 'sec-siswa') loadStudents();
-    if (btn.dataset.category) {
-      document.getElementById('penilaian-category').value = btn.dataset.category;
-      document.getElementById('title-penilaian').textContent = btn.dataset.category;
-    }
-    if (btn.dataset.exam) {
-      document.getElementById('sumatif-exam-type').value = btn.dataset.exam;
-      document.getElementById('title-sumatif').textContent = btn.dataset.exam;
-    }
-  });
-});
-
-// Submit Administrasi Penilaian
-document.getElementById('form-penilaian').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const fd = new FormData(e.target);
-  const fileObj = await fileToBase64(fd.get('file'));
-  const res = await AdminAPI.uploadAssessmentDoc({
-    category: fd.get('category'),
-    title: fd.get('title'),
-    file: fileObj
-  });
-  document.getElementById('status-penilaian').textContent = res.success
-    ? `Berhasil diunggah: ${res.url}`
-    : `Gagal: ${res.message}`;
-});
-
-// Submit Administrasi Sumatif / TKA
-document.getElementById('form-sumatif').addEventListener('submit', async (e) => {
-  e.preventDefault();
-  const fd = new FormData(e.target);
-  const payload = {
-    examType: fd.get('examType'),
-    namaKegiatan: fd.get('namaKegiatan'),
-    tanggal: fd.get('tanggal'),
-    waktu: fd.get('waktu'),
-    ruangKelas: fd.get('ruangKelas'),
-    mataPelajaran: fd.get('mataPelajaran'),
-    catatan: fd.get('catatan'),
-    files: {
-      daftarHadirPanitia: await fileToBase64(fd.get('daftarHadirPanitia')),
-      daftarHadirPengawas: await fileToBase64(fd.get('daftarHadirPengawas')),
-      daftarHadirPeserta: await fileToBase64(fd.get('daftarHadirPeserta')),
-      beritaAcara: await fileToBase64(fd.get('beritaAcara'))
-    }
-  };
-  const res = await AdminAPI.uploadSummativeReport(payload);
-  document.getElementById('status-sumatif').textContent = res.success
-    ? `Berhasil disimpan (ID: ${res.id}).`
-    : `Gagal: ${res.message}`;
-});
-
-
-
-
-
-    
-    let guruList = [];
-    let editModalInstance = null;
-
-    const user = requireAuth('admin');
-    if (user) {
-      loadUsers();
-    }
-
-    document.getElementById('btnLogout')?.addEventListener('click', () => logoutSystem('../login.html'));
-
-    function showAlert(type, msg) {
-      const el = document.getElementById('alertBox');
-      el.className = `alert alert-${type} small py-2`;
-      el.textContent = msg;
-    }
-
-    function escapeHtml(value) {
-      return String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-    }
-
-    function csvEscape(val) {
-      const s = String(val ?? '');
-      return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-    }
-
-    function parseCsvLine(line) {
-      const result = [];
-      let current = '';
-      let inQuotes = false;
-
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i];
-        if (ch === '"') {
-          if (inQuotes && line[i + 1] === '"') {
-            current += '"';
-            i++;
-          } else {
-            inQuotes = !inQuotes;
-          }
-        } else if (ch === ',' && !inQuotes) {
-          result.push(current.trim());
-          current = '';
-        } else {
-          current += ch;
-        }
-      }
-      result.push(current.trim());
-      return result;
-    }
-
-    async function loadUsers() {
-      const res = await apiCall('admin_get_users');
-      if (!res.success) {
-        return showAlert('danger', res.message || 'Gagal memuat daftar pengguna.');
-      }
-      guruList = Array.isArray(res.data) ? res.data : [];
-      renderUsers(guruList);
-    }
-
-    function renderUsers(list) {
-      const tbody = document.getElementById('guruTableBody');
-      if (!list.length) {
-        tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">Belum ada data pengguna.</td></tr>';
-        return;
-      }
-
-      tbody.innerHTML = list.map(u => {
-        const isAdmin = u.role === 'admin';
-        const statusBadge = u.status === 'aktif'
-          ? '<span class="badge bg-success-subtle text-success">aktif</span>'
-          : '<span class="badge bg-secondary-subtle text-secondary">nonaktif</span>';
-
-        return `
-          <tr>
-            <td>
-              <div class="fw-semibold">${escapeHtml(u.nama_lengkap)}</div>
-              <div class="text-muted" style="font-size:0.75rem;">
-                NIP: ${escapeHtml(u.nip_nuptk || '-')} • <span class="text-uppercase">${escapeHtml(u.role)}</span>
-              </div>
-            </td>
-            <td>${escapeHtml(u.username)}</td>
-            <td>${escapeHtml(u.mapel || '-')}</td>
-            <td>${statusBadge}</td>
-            <td class="text-end text-nowrap">
-              <button type="button" class="btn btn-sm btn-outline-primary me-1" data-action="edit" data-id="${escapeHtml(u.id)}" title="Edit akun">
-                <i class="bi bi-pencil"></i> Edit
-              </button>
-              ${!isAdmin ? `
-                <button type="button" class="btn btn-sm btn-outline-danger" data-action="delete" data-id="${escapeHtml(u.id)}" title="Hapus akun">
-                  <i class="bi bi-trash"></i> Hapus
-                </button>` : ''}
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    document.getElementById('guruTableBody').addEventListener('click', (e) => {
-      const btn = e.target.closest('button[data-action]');
-      if (!btn) return;
-      const id = btn.getAttribute('data-id');
-      const action = btn.getAttribute('data-action');
-      if (action === 'edit') openEditUser(id);
-      if (action === 'delete') deleteUser(id);
-    });
-
-    function openEditUser(id) {
-      const u = guruList.find(item => String(item.id) === String(id));
-      if (!u) return showAlert('warning', 'Data akun tidak ditemukan.');
-
-      document.getElementById('editId').value = u.id;
-      document.getElementById('editRole').value = u.role || 'guru';
-      document.getElementById('editNama').value = u.nama_lengkap || '';
-      document.getElementById('editNip').value = u.nip_nuptk || '-';
-      document.getElementById('editUsername').value = u.username || '';
-      document.getElementById('editMapel').value = u.mapel || '';
-      document.getElementById('editStatus').value = u.role === 'admin' ? 'aktif' : (u.status || 'aktif');
-      document.getElementById('editStatus').disabled = u.role === 'admin';
-      document.getElementById('editUsername').disabled = u.role === 'admin';
-      document.getElementById('editPassword').value = '';
-
-      editModalInstance = bootstrap.Modal.getOrCreateInstance(document.getElementById('editUserModal'));
-      editModalInstance.show();
-    }
-
-    document.getElementById('guruForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById('btnSaveGuru');
-      btn.disabled = true;
-
-      const payload = {
-        nama_lengkap: document.getElementById('namaLengkap').value.trim(),
-        nip_nuptk: document.getElementById('nipNuptk').value.trim() || '-',
-        mapel: document.getElementById('mapel').value.trim(),
-        username: document.getElementById('username').value.trim(),
-        password: document.getElementById('password').value || 'Guru123!',
-        role: 'guru',
-        status: 'aktif'
-      };
-
-      const res = await apiCall('admin_save_user', { payload });
-      btn.disabled = false;
-
-      showAlert(res.success ? 'success' : 'danger', res.message || 'Gagal menyimpan akun.');
-      if (res.success) {
-        e.target.reset();
-        loadUsers();
-      }
-    });
-
-    document.getElementById('editUserForm').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById('btnUpdateGuru');
-      btn.disabled = true;
-
-      const payload = {
-        id: document.getElementById('editId').value,
-        role: document.getElementById('editRole').value || 'guru',
-        nama_lengkap: document.getElementById('editNama').value.trim(),
-        nip_nuptk: document.getElementById('editNip').value.trim() || '-',
-        username: document.getElementById('editUsername').value.trim(),
-        mapel: document.getElementById('editMapel').value.trim(),
-        status: document.getElementById('editStatus').value,
-        password: document.getElementById('editPassword').value.trim()
-      };
-
-      const res = await apiCall('admin_update_user', { payload });
-      btn.disabled = false;
-
-      showAlert(res.success ? 'success' : 'danger', res.message || 'Gagal memperbarui akun.');
-      if (res.success) {
-        editModalInstance?.hide();
-        loadUsers();
-      }
-    });
-
-    async function deleteUser(id) {
-      const target = guruList.find(item => String(item.id) === String(id));
-      const label = target ? `${target.nama_lengkap} (${target.username})` : id;
-      if (!window.confirm(`Hapus akun ${label}?`)) return;
-
-      const res = await apiCall('admin_delete_user', { payload: { id } });
-      showAlert(res.success ? 'success' : 'danger', res.message || 'Gagal menghapus akun.');
-      if (res.success) {
-        loadUsers();
-      }
-    }
-
-    document.getElementById('searchGuru').addEventListener('input', (e) => {
-      const q = e.target.value.trim().toLowerCase();
-      renderUsers(guruList.filter(u =>
-        String(u.nama_lengkap || '').toLowerCase().includes(q) ||
-        String(u.username || '').toLowerCase().includes(q) ||
-        String(u.mapel || '').toLowerCase().includes(q)
-      ));
-    });
-
-    // Template CSV selaras dengan kolom tabel & kebutuhan impor
-    document.getElementById('btnTemplateGuru').addEventListener('click', () => {
+    document.getElementById('btn-download-template').addEventListener('click', () => {
       const rows = [
-        ['nama_lengkap', 'nip_nuptk', 'username', 'mapel', 'role', 'status', 'password'],
-        ['Budi Santoso, S.Pd.', '198501012010011001', 'budi.santoso', 'Informatika', 'guru', 'aktif', 'Guru123!'],
-        ['Siti Rahmawati, M.Pd.', '-', 'siti.rahmawati', 'Matematika', 'guru', 'aktif', 'Guru123!']
+        { nisn: '0012345678', nis: '2026001', nama: 'Contoh Siswa', jk: 'L', kelas: 'VII A', status: 'Aktif' }
       ];
-      const csv = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
-      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'template-data-guru.csv';
-      a.click();
-      URL.revokeObjectURL(url);
+      const ws = XLSX.utils.json_to_sheet(rows);
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'TemplateSiswa');
+      XLSX.writeFile(wb, 'format_import_data_siswa.xlsx');
     });
 
-    document.getElementById('btnExportGuru').addEventListener('click', () => {
-      const headers = ['nama_lengkap', 'nip_nuptk', 'username', 'mapel', 'role', 'status'];
-      const lines = [headers.join(',')];
-      guruList.forEach(u => {
-        lines.push([u.nama_lengkap, u.nip_nuptk, u.username, u.mapel, u.role, u.status].map(csvEscape).join(','));
-      });
-      const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'data-guru.csv';
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-
-    document.getElementById('csvFileInput').addEventListener('change', async (e) => {
+    document.getElementById('input-excel-siswa').addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
-
-      const text = (await file.text()).replace(/^\uFEFF/, '');
-      const lines = text.split(/\r?\n/).filter(l => l.trim());
-      if (lines.length < 2) {
-        showAlert('warning', 'File CSV tidak berisi data guru.');
-        e.target.value = '';
-        return;
-      }
-
-      const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
-      const idx = (name, fallback) => {
-        const found = headers.indexOf(name);
-        return found >= 0 ? found : fallback;
-      };
-
-      const iNama = idx('nama_lengkap', 0);
-      const iNip = idx('nip_nuptk', 1);
-      const iUser = idx('username', 2);
-      const iMapel = idx('mapel', 3);
-      const iRole = idx('role', 4);
-      const iStatus = idx('status', 5);
-      const iPass = idx('password', 6);
-
-      let added = 0;
-      for (let i = 1; i < lines.length; i++) {
-        const cols = parseCsvLine(lines[i]);
-        const nama_lengkap = cols[iNama] || '';
-        const username = cols[iUser] || '';
-        if (!nama_lengkap || !username) continue;
-
-        const roleVal = (cols[iRole] || 'guru').toLowerCase() === 'admin' ? 'admin' : 'guru';
-        const statusVal = (cols[iStatus] || 'aktif').toLowerCase() === 'nonaktif' ? 'nonaktif' : 'aktif';
-
-        const res = await apiCall('admin_save_user', {
-          payload: {
-            nama_lengkap,
-            nip_nuptk: cols[iNip] || '-',
-            username,
-            mapel: cols[iMapel] || 'Umum',
-            role: roleVal,
-            status: statusVal,
-            password: cols[iPass] || 'Guru123!'
-          }
-        });
-        if (res.success) added++;
-      }
-
-      showAlert('success', `Berhasil mengimpor ${added} akun dari CSV.`);
-      loadUsers();
-      e.target.value = '';
+      const buf = await file.arrayBuffer();
+      const wb = XLSX.read(buf, { type: 'array' });
+      const sheet = wb.Sheets[wb.SheetNames[0]];
+      parsedStudents = XLSX.utils.sheet_to_json(sheet);
+      alert(`Terbaca ${parsedStudents.length} baris siswa. Klik "Import Data" untuk menyimpan.`);
     });
+
+    document.getElementById('btn-import-siswa').addEventListener('click', async () => {
+      if (!parsedStudents.length) return alert('Pilih file Excel terlebih dahulu.');
+      const res = await AdminAPI.importStudents(parsedStudents);
+      if (res.success) {
+        parsedStudents = [];
+        loadStudents();
+      } else {
+        alert(res.message);
+      }
+    });
+
+    async function loadStudents() {
+      const res = await AdminAPI.getStudents();
+      const tbody = document.querySelector('#table-siswa tbody');
+      tbody.innerHTML = '';
+      (res.data || []).forEach(s => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${s.nisn}</td><td>${s.nis}</td><td>${s.nama}</td><td>${s.jk}</td>
+          <td>${s.kelas}</td><td>${s.status}</td>
+          <td>
+            <button type="button" onclick='openEditStudent(${JSON.stringify(s)})'>Edit</button>
+            <button type="button" onclick="removeStudent('${s.id}')">Hapus</button>
+          </td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function openEditStudent(student) {
+      const dialog = document.getElementById('modal-edit-siswa');
+      const form = document.getElementById('form-edit-siswa');
+      Object.keys(student).forEach(k => { if (form.elements[k]) form.elements[k].value = student[k]; });
+      dialog.showModal();
+    }
+
+    document.getElementById('form-edit-siswa').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const data = Object.fromEntries(new FormData(e.target).entries());
+      const res = await AdminAPI.updateStudent(data);
+      if (res.success) {
+        document.getElementById('modal-edit-siswa').close();
+        loadStudents();
+      }
+    });
+
+    async function removeStudent(id) {
+      if (!confirm('Hapus data siswa ini?')) return;
+      const res = await AdminAPI.deleteStudent(id);
+      if (res.success) loadStudents();
+    }
+
+    loadStudents();
   </script>
 </body>
 </html>
