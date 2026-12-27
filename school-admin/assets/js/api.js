@@ -16,13 +16,15 @@ function getStoredToken() {
 }
 
 function getApiEndpoint() {
-  if (window.APP_CONFIG && typeof APP_CONFIG.API_URL === 'string') {
-    return APP_CONFIG.API_URL.trim();
-  }
-  if (typeof API_URL === 'string') {
-    return API_URL.trim();
-  }
-  return '';
+  const cfg = window.APP_CONFIG || {};
+  const candidate =
+    cfg.API_URL ||
+    cfg.APPS_SCRIPT_URL ||
+    cfg.SCRIPT_URL ||
+    cfg.ENDPOINT ||
+    (typeof API_URL === 'string' ? API_URL : '') ||
+    '';
+  return String(candidate).trim();
 }
 
 function normalizeApiPayload(options) {
