@@ -135,7 +135,14 @@
         document.getElementById('activePeriode').textContent = `TP ${tp} • ${sem}`;
       }
 
+      if (dashRes.success && dashRes.mapel_saya) {
+        const mapelText = dashRes.mapel_saya.join(', ') || '-';
+        document.getElementById('guruNip').textContent = `NIP/NUPTK: ${user.nip_nuptk || '-'} • Mapel: ${mapelText}`;
+        document.getElementById('sidebarMapel').textContent = mapelText;
+      }
+
       const kc = dashRes.success ? (dashRes.stats.kategori_count || {}) : {};
+      const shared = dashRes.success ? (dashRes.shared_count || {}) : {};
       if (dashRes.success) {
         document.getElementById('docUploaded').textContent = dashRes.stats.total_dokumen ?? 0;
         document.getElementById('docMissing').textContent = dashRes.stats.kategori_belum ?? KATEGORI.length;
@@ -157,6 +164,7 @@
                   </span>
                 </div>
                 <div class="fw-semibold">${k.label}</div>
+                ${shared[k.key] ? `<div class="small text-success">+${shared[k.key]} dari guru semapel</div>` : ''}
               </div>
               <a href="pages/upload.html?kategori=${encodeURIComponent(k.key)}" class="btn btn-sm btn-outline-primary mt-3">
                 <i class="bi bi-cloud-upload me-1"></i>Kelola & Upload
