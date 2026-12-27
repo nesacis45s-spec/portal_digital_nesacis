@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard Guru - Sistem Administrasi Sekolah</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/auth.js"></script>
+  <script>
+    document.getElementById('btnLogout')?.addEventListener('click', () => logoutSystem('../login.html'));
+  </script>
+  <style>
+    body { background-color: #f8fafc; font-family: 'Segoe UI', system-ui, sans-serif; }
+    .sidebar { width: 265px; min-height: 100vh; background: linear-gradient(180deg, #1e3a8a 0%, #2563eb 100%); }
+    .sidebar .nav-link { color: rgba(255,255,255,.85); border-radius: 8px; margin-bottom: 3px; font-size: 0.9rem; }
+    .sidebar .nav-link:hover, .sidebar .nav-link.active { background: rgba(255,255,255,.18); color: #fff; font-weight: 600; }
+    .card-modern { border: none; border-radius: 14px; box-shadow: 0 2px 10px rgba(15,23,42,.05); }
+  </style>
+</head>
+<body>
+  <div class="d-flex">
+    <aside class="sidebar text-white p-3 d-none d-lg-flex flex-column flex-shrink-0">
+      <div class="mb-4 px-2">
+        <div class="fw-bold"><i class="bi bi-journal-bookmark-fill me-2"></i>PORTAL GURU</div>
+        <div class="text-white-50 small" id="sidebarMapel">Mata Pelajaran</div>
+      </div>
+      <nav class="nav flex-column flex-grow-1" id="guruNav"></nav>
+      <button id="btnLogout" class="btn btn-outline-light btn-sm mt-3"><i class="bi bi-box-arrow-right me-1"></i>Keluar</button>
+    </aside>
+
+    <div class="flex-grow-1 d-flex flex-column min-vh-100">
+      <header class="bg-white border-bottom px-4 py-3 d-flex justify-content-between align-items-center sticky-top">
+        <div class="d-flex align-items-center gap-2">
+          <button class="btn btn-outline-primary btn-sm d-lg-none" data-bs-toggle="offcanvas" data-bs-target="#mobileGuruNav">
+            <i class="bi bi-list"></i>
+          </button>
+          <div>
+            <h5 class="mb-0 fw-bold text-primary" id="guruName">Nama Guru</h5>
+            <small class="text-muted" id="guruNip">NIP/NUPTK: -</small>
+          </div>
+        </div>
+        <div class="text-end small">
+          <span class="badge bg-primary-subtle text-primary" id="activePeriode">TP Aktif • Semester</span>
+        </div>
+      </header>
+
+      <main class="p-4 flex-grow-1">
+        <div class="row g-3 mb-4">
+          <div class="col-md-4">
+            <div class="card card-modern p-3 bg-white">
+              <div class="text-muted small">Dokumen Terunggah</div>
+              <div class="fs-2 fw-bold text-primary" id="docUploaded">0</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card card-modern p-3 bg-white">
+              <div class="text-muted small">Kategori Belum Terisi</div>
+              <div class="fs-2 fw-bold text-warning" id="docMissing">8</div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card card-modern p-3 bg-white">
+              <div class="text-muted small">Kelengkapan Administrasi</div>
+              <div class="fs-2 fw-bold text-success mb-2" id="docPercent">0%</div>
+              <div class="progress" style="height: 8px;">
+                <div class="progress-bar bg-primary" id="progressBar" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <h6 class="fw-bold text-primary mb-3">Modul Upload per Kategori</h6>
+        <div class="row g-3" id="categoryGrid"></div>
+      </main>
+    </div>
+  </div>
+
+  <div class="offcanvas offcanvas-start sidebar text-white" id="mobileGuruNav">
+    <div class="offcanvas-header">
+      <h6 class="offcanvas-title fw-bold">Menu Guru</h6>
+      <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"></button>
+    </div>
+    <div class="offcanvas-body" id="mobileGuruNavBody"></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/api.js"></script>
+  <script>
+    const KATEGORI = [
+      { key: 'MATERI PEMBELAJARAN', label: 'Materi Pembelajaran', icon: 'bi-book' },
+      { key: 'MODUL BAHAN AJAR', label: 'Modul / Bahan Ajar', icon: 'bi-journal-text' },
+      { key: 'MEDIA PEMBELAJARAN', label: 'Media Pembelajaran', icon: 'bi-collection-play' },
+      { key: 'SOAL DAN HASIL ASESMEN', label: 'Soal & Hasil Asesmen', icon: 'bi-ui-checks' },
+      { key: 'KISI-KISI DAN SOAL SUMATIF', label: 'Kisi-kisi & Soal Sumatif', icon: 'bi-file-earmark-check' },
+      { key: 'SOAL REMEDIAL', label: 'Soal Remedial', icon: 'bi-arrow-repeat' },
+      { key: 'FILE RAPOR', label: 'File Rapor', icon: 'bi-award' },
+      { key: 'LEGGER', label: 'Legger', icon: 'bi-table' }
+    ];
+
+    const user = requireAuth('guru');
+    if (user) {
+      document.getElementById('guruName').textContent = user.nama_lengkap;
+      document.getElementById('guruNip').textContent = `NIP/NUPTK: ${user.nip_nuptk || '-'} • Mapel: ${user.mapel || '-'}`;
+      document.getElementById('sidebarMapel').textContent = user.mapel || 'Guru Mapel';
+      renderNav();
+      loadGuruDashboard();
+    }
+
+    function renderNav() {
+      const html = `
+        <a class="nav-link active" href="dashboard-guru.html"><i class="bi bi-house-door me-2"></i>Dashboard</a>
+        ${KATEGORI.map(k => `
+          <a class="nav-link" href="pages/upload.html?kategori=${encodeURIComponent(k.key)}">
+            <i class="bi ${k.icon} me-2"></i>${k.label}
+          </a>
+        `).join('')}
+      `;
+      document.getElementById('guruNav').innerHTML = html;
+      document.getElementById('mobileGuruNavBody').innerHTML = html;
+    }
+
+    document.getElementById('btnLogout').addEventListener('click', async () => {
+      await apiCall('logout');
+      localStorage.clear();
+      window.location.href = 'login.html';
+    });
+
+    async function loadGuruDashboard() {
+      const [dashRes, masterRes] = await Promise.all([
+        apiCall('get_dashboard'),
+        apiCall('get_master_data')
+      ]);
+
+      if (masterRes.success && masterRes.data) {
+        const tp = masterRes.data.TAHUN_PELAJARAN?.[0] || '-';
+        const sem = masterRes.data.SEMESTER?.[0] || '-';
+        document.getElementById('activePeriode').textContent = `TP ${tp} • ${sem}`;
+      }
+
+      const kc = dashRes.success ? (dashRes.stats.kategori_count || {}) : {};
+      if (dashRes.success) {
+        document.getElementById('docUploaded').textContent = dashRes.stats.total_dokumen ?? 0;
+        document.getElementById('docMissing').textContent = dashRes.stats.kategori_belum ?? KATEGORI.length;
+        const pct = dashRes.stats.kelengkapan_persen ?? 0;
+        document.getElementById('docPercent').textContent = `${pct}%`;
+        document.getElementById('progressBar').style.width = `${pct}%`;
+      }
+
+      document.getElementById('categoryGrid').innerHTML = KATEGORI.map(k => {
+        const count = kc[k.key] || 0;
+        return `
+          <div class="col-sm-6 col-xl-3">
+            <div class="card card-modern p-3 bg-white h-100 d-flex flex-column justify-content-between">
+              <div>
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                  <i class="bi ${k.icon} fs-4 text-primary"></i>
+                  <span class="badge ${count > 0 ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}">
+                    ${count > 0 ? count + ' file' : 'Kosong'}
+                  </span>
+                </div>
+                <div class="fw-semibold">${k.label}</div>
+              </div>
+              <a href="pages/upload.html?kategori=${encodeURIComponent(k.key)}" class="btn btn-sm btn-outline-primary mt-3">
+                <i class="bi bi-cloud-upload me-1"></i>Kelola & Upload
+              </a>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  </script>
+</body>
+</html>
