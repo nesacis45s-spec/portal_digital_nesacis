@@ -31,7 +31,8 @@ function requireAuth(allowedRole = null) {
     return null;
   }
   if (allowedRole && user.role !== allowedRole) {
-    window.location.href = user.role === 'admin' ? '../dashboard-admin.html' : '../dashboard-guru.html';
+    const base = window.location.pathname.includes('/pages/') ? '../' : '';
+    window.location.href = base + (user.role === 'admin' ? 'dashboard-admin.html' : 'dashboard-guru.html');
     return null;
   }
   return user;
