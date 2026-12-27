@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Data Siswa - Sistem Administrasi Sekolah</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css" rel="stylesheet">
+  <link href="../assets/css/style.css" rel="stylesheet">
+</head>
+<body>
+  <nav class="navbar bg-white border-bottom px-4 sticky-top gap-2">
+    <div class="d-flex align-items-center gap-3">
+      <a href="../dashboard-admin.html" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-arrow-left me-1"></i>Dashboard Admin
+      </a>
+      <span class="fw-bold text-primary">Data Siswa</span>
+    </div>
+    <div class="d-flex flex-wrap align-items-center gap-2">
+      <button type="button" id="btnTemplate" class="btn btn-sm btn-outline-primary">
+        <i class="bi bi-file-earmark-arrow-down me-1"></i>Template Excel
+      </button>
+      <button type="button" id="btnImport" class="btn btn-sm btn-primary">
+        <i class="bi bi-upload me-1"></i>Impor Excel
+      </button>
+      <input type="file" id="excelFileInput" accept=".xlsx,.xls" class="d-none">
+      <button type="button" id="btnLogout" class="btn btn-sm btn-outline-danger">
+        <i class="bi bi-box-arrow-right me-1"></i>Keluar
+      </button>
+    </div>
+  </nav>
+
+  <main class="container py-4">
+    <div id="alertBox" class="alert d-none small py-2" role="alert"></div>
+    <div id="skippedBox" class="card card-modern p-3 bg-white mb-3 d-none">
+      <h6 class="fw-bold text-primary mb-2">Baris yang dilewati</h6>
+      <div class="table-responsive" style="max-height: 220px;">
+        <table class="table table-sm small mb-0">
+          <thead class="table-light"><tr><th>Baris Excel</th><th>Nama</th><th>Alasan</th></tr></thead>
+          <tbody id="skippedBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card card-modern p-4 bg-white">
+      <div class="row g-2 align-items-center mb-3">
+        <div class="col-md-5">
+          <input type="search" id="searchSiswa" class="form-control form-control-sm" placeholder="Cari nama, NISN, atau NIS...">
+        </div>
+        <div class="col-md-3">
+          <select id="filterKelas" class="form-select form-select-sm"><option value="">Semua Kelas</option></select>
+        </div>
+        <div class="col-md-4 text-md-end small text-muted" id="ringkasanCount">Memuat data...</div>
+      </div>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle small mb-0">
+          <thead class="table-light">
+            <tr><th>No</th><th>NISN</th><th>NIS</th><th>Nama Lengkap</th><th>Kelas</th><th>L/P</th><th>Status</th></tr>
+          </thead>
+          <tbody id="siswaTableBody">
+            <tr><td colspan="7" class="text-center text-muted py-4">Memuat data...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </main>
+
+  <script src="../assets/js/config.js"></script>
+  <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/auth.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script>
+    const TEMPLATE_HEADERS = ['nisn', 'nis', 'nama_lengkap', 'kelas', 'jenis_kelamin', 'status'];
+    // Judul kolom lain yang juga dikenali (tanpa spasi dan tanda baca)
+    const HEADER_ALIASES = {
+      nisn: ['nisn'],
+      nis: ['nis', 'nipd', 'noinduk', 'nomorinduk'],
+      nama_lengkap: ['namalengkap', 'nama', 'namasiswa', 'namapesertadidik'],
+      kelas: ['kelas', 'rombel', 'rombelsaatini'],
+      jenis_kelamin: ['jeniskelamin', 'jk', 'lp'],
+      status: ['status']
+    };
+    let siswaList = [];
+
+    const user = requireAuth('admin');
+    if (user) loadSiswa();
+
+    document.getElementById('btnLogout').addEventListener('click', () => logoutSystem('../login.html'));
+
+    function showAlert(type, msg) {
+      const el = document.getElementById('alertBox');
+      el.className = `alert alert-${type} small py-2`;
+      el.textContent = msg;
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function tableMessage(msg) {
+      document.getElementById('siswaTableBody').innerHTML =
+        `<tr><td colspan="7" class="text-center text-muted py-4">${escapeHtml(msg)}</td></tr>`;
+    }
+
+    async function loadSiswa() {
+      const res = await apiCall('admin_get_siswa');
+      if (!res.success) {
+        tableMessage('Data siswa belum bisa dimuat.');
+        document.getElementById('ringkasanCount').textContent = '';
+        return showAlert('danger', res.message || 'Gagal memuat data siswa.');
+      }
+      siswaList = (res.data || []).sort((a, b) =>
+        a.kelas.localeCompare(b.kelas, 'id', { numeric: true }) || a.nama_lengkap.localeCompare(b.nama_lengkap, 'id'));
+
+      const select = document.getElementById('filterKelas');
+      const current = select.value;
+      const kelasList = [...new Set(siswaList.map(s => s.kelas))];
+      select.innerHTML = '<option value="">Semua Kelas</option>' +
+        kelasList.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
+      select.value = kelasList.includes(current) ? current : '';
+      applyFilters();
+    }
+
+    function applyFilters() {
+      const q = document.getElementById('searchSiswa').value.trim().toLowerCase();
+      const kelas = document.getElementById('filterKelas').value;
+      const list = siswaList.filter(s =>
+        (!kelas || s.kelas === kelas) &&
+        (!q || [s.nama_lengkap, s.nisn, s.nis].some(v => v.toLowerCase().includes(q))));
+
+      document.getElementById('ringkasanCount').textContent = `Menampilkan ${list.length} dari ${siswaList.length} siswa`;
+      if (!list.length) {
+        return tableMessage(siswaList.length ? 'Tidak ada siswa yang cocok.' : 'Belum ada data siswa. Gunakan tombol Impor Excel.');
+      }
+      document.getElementById('siswaTableBody').innerHTML = list.map((s, i) => `
+        <tr>
+          <td>${i + 1}</td>
+          <td>${escapeHtml(s.nisn || '-')}</td>
+          <td>${escapeHtml(s.nis || '-')}</td>
+          <td class="fw-semibold">${escapeHtml(s.nama_lengkap)}</td>
+          <td>${escapeHtml(s.kelas)}</td>
+          <td>${escapeHtml(s.jenis_kelamin || '-')}</td>
+          <td><span class="badge ${s.status === 'aktif' ? 'bg-success-subtle text-success' : 'bg-secondary-subtle text-secondary'}">${escapeHtml(s.status)}</span></td>
+        </tr>
+      `).join('');
+    }
+
+    document.getElementById('searchSiswa').addEventListener('input', applyFilters);
+    document.getElementById('filterKelas').addEventListener('change', applyFilters);
+
+    document.getElementById('btnTemplate').addEventListener('click', () => {
+      if (!window.XLSX) return showAlert('danger', 'Pustaka Excel gagal dimuat. Periksa koneksi lalu muat ulang halaman.');
+      const ws = XLSX.utils.aoa_to_sheet([TEMPLATE_HEADERS]);
+      // Siapkan sel teks supaya angka 0 di depan NISN/NIS tidak hilang
+      for (let r = 1; r <= 1000; r++) {
+        for (let c = 0; c < 2; c++) ws[XLSX.utils.encode_cell({ r, c })] = { t: 's', v: '', z: '@' };
+      }
+      ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: 1000, c: TEMPLATE_HEADERS.length - 1 } });
+      ws['!cols'] = [14, 12, 32, 10, 14, 10].map(wch => ({ wch }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Siswa');
+      XLSX.writeFile(wb, 'template-data-siswa.xlsx', { cellStyles: true });
+    });
+
+    // Baca sheet pertama; baris judul boleh berada di 15 baris teratas
+    function parseWorkbook(buffer) {
+      const wb = XLSX.read(buffer, { type: 'array', cellNF: true });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      if (!ws || !ws['!ref']) throw new Error('Sheet pertama kosong.');
+      const range = XLSX.utils.decode_range(ws['!ref']);
+      const getCell = (r, c) => ws[XLSX.utils.encode_cell({ r, c })];
+      const cellText = (r, c) => {
+        const cell = getCell(r, c);
+        if (!cell || cell.v === undefined) return '';
+        const shown = String(cell.w ?? cell.v);
+        // Angka panjang jangan sampai berubah menjadi notasi ilmiah
+        return (cell.t === 'n' && /e\+/i.test(shown) ? String(cell.v) : shown).trim();
+      };
+
+      let headerRow = -1;
+      let cols = {};
+      for (let r = range.s.r; r <= Math.min(range.e.r, range.s.r + 14) && headerRow < 0; r++) {
+        const found = {};
+        for (let c = range.s.c; c <= range.e.c; c++) {
+          const title = cellText(r, c).toLowerCase().replace(/[^a-z]/g, '');
+          const key = Object.keys(HEADER_ALIASES).find(k => HEADER_ALIASES[k].includes(title));
+          if (key && found[key] === undefined) found[key] = c;
+        }
+        if (found.nama_lengkap !== undefined && found.kelas !== undefined) {
+          headerRow = r;
+          cols = found;
+        }
+      }
+      if (headerRow < 0) throw new Error('Kolom nama_lengkap dan kelas tidak ditemukan. Gunakan Template Excel.');
+
+      const rows = [];
+      for (let r = headerRow + 1; r <= range.e.r; r++) {
+        const item = { baris: r + 1 };
+        TEMPLATE_HEADERS.forEach(key => item[key] = cols[key] === undefined ? '' : cellText(r, cols[key]));
+        // NISN selalu 10 digit: kembalikan 0 di depan yang dibuang Excel
+        const nisnCell = cols.nisn === undefined ? null : getCell(r, cols.nisn);
+        if (nisnCell && nisnCell.t === 'n' && /^\d{7,9}$/.test(item.nisn)) item.nisn = item.nisn.padStart(10, '0');
+        if (TEMPLATE_HEADERS.some(key => item[key])) rows.push(item);
+      }
+      return rows;
+    }
+
+    const btnImport = document.getElementById('btnImport');
+    const fileInput = document.getElementById('excelFileInput');
+    btnImport.addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', async () => {
+      const file = fileInput.files[0];
+      if (!file) return;
+      document.getElementById('skippedBox').classList.add('d-none');
+      btnImport.disabled = true;
+
+      try {
+        if (!window.XLSX) throw new Error('Pustaka Excel gagal dimuat. Periksa koneksi lalu muat ulang halaman.');
+        const rows = parseWorkbook(await file.arrayBuffer());
+        if (!rows.length) throw new Error('File tidak berisi data siswa.');
+
+        showAlert('info', `Mengimpor ${rows.length} baris, mohon tunggu...`);
+        const res = await apiCall('admin_import_siswa', { payload: { rows } });
+        if (!res.success) throw new Error(res.message || 'Impor gagal.');
+
+        showAlert('success', res.message);
+        if (res.skipped && res.skipped.length) {
+          document.getElementById('skippedBody').innerHTML = res.skipped.map(s => `
+            <tr><td>${escapeHtml(s.baris)}</td><td>${escapeHtml(s.nama)}</td><td>${escapeHtml(s.alasan)}</td></tr>
+          `).join('');
+          document.getElementById('skippedBox').classList.remove('d-none');
+        }
+        await loadSiswa();
+      } catch (err) {
+        showAlert('danger', err.message);
+      } finally {
+        btnImport.disabled = false;
+        fileInput.value = '';
+      }
+    });
+  </script>
+</body>
+</html>
