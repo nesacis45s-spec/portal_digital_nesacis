@@ -29,43 +29,70 @@
 <body>
   <div class="d-flex">
     <!-- Sidebar Desktop -->
-    <aside class="sidebar text-white p-3 d-none d-lg-flex flex-column flex-shrink-0">
-      <div class="d-flex align-items-center gap-2 mb-4 px-2">
-        <i class="bi bi-shield-check fs-3"></i>
-        <div>
-          <div class="fw-bold small lh-1">ADMIN PANEL</div>
-          <div class="text-white-50" style="font-size: 0.75rem;">Administrasi Sekolah</div>
+    <aside class="bg-white border-end p-3" style="width: 270px; min-height: 100vh;">
+  <div class="d-flex align-items-center gap-2 pb-3 mb-3 border-bottom">
+    <i class="bi bi-shield-check fs-4 text-primary"></i>
+    <div>
+      <div class="fw-bold text-primary lh-1">NESACIS Admin</div>
+      <small class="text-muted">Panel Pengelola</small>
+    </div>
+  </div>
+
+  <div class="nav flex-column gap-1 small" id="adminSidebarNav">
+    <a class="nav-link rounded-3 px-3 py-2 text-dark fw-semibold" href="#ringkasan">
+      <i class="bi bi-speedometer2 me-2 text-primary"></i>Ringkasan &amp; Monitoring
+    </a>
+    <a class="nav-link rounded-3 px-3 py-2 text-dark fw-semibold" href="pages/data-guru.html">
+      <i class="bi bi-person-badge me-2 text-primary"></i>Data Guru &amp; Akun
+    </a>
+    <a class="nav-link rounded-3 px-3 py-2 text-dark fw-semibold" href="pages/data-siswa.html">
+      <i class="bi bi-people me-2 text-primary"></i>Data Siswa
+    </a>
+
+    <!-- Sub-menu Administrasi Penilaian -->
+    <div class="mt-1">
+      <button class="btn w-100 d-flex justify-content-between align-items-center px-3 py-2 text-dark fw-semibold rounded-3"
+              type="button" data-bs-toggle="collapse" data-bs-target="#menuPenilaian"
+              aria-expanded="true" aria-controls="menuPenilaian">
+        <span><i class="bi bi-journal-check me-2 text-primary"></i>Administrasi Penilaian</span>
+        <i class="bi bi-chevron-down small"></i>
+      </button>
+      <div class="collapse show ps-4 pt-1" id="menuPenilaian">
+        <div class="nav flex-column gap-1">
+          <a class="nav-link rounded-3 px-2 py-1 text-secondary" href="pages/administrasi-penilaian.html?jenis=program">
+            <i class="bi bi-file-earmark-text me-2"></i>Program Penilaian
+          </a>
+          <a class="nav-link rounded-3 px-2 py-1 text-secondary" href="pages/administrasi-penilaian.html?jenis=pedoman">
+            <i class="bi bi-book me-2"></i>Pedoman Penilaian
+          </a>
         </div>
       </div>
-      <nav class="nav flex-column flex-grow-1">
-        <a class="nav-link active" href="dashboard-admin.html"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
-        <a class="nav-link" href="pages/monitoring.html"><i class="bi bi-clipboard-check me-2"></i>Monitoring</a>
-        <a class="nav-link" href="pages/data-guru.html"><i class="bi bi-people me-2"></i>Data Guru</a>
-        <a class="nav-link" href="pages/data-siswa.html"><i class="bi bi-people me-2"></i>Data Siswa</a>
-        <a class="nav-link" href="pages/master-data.html"><i class="bi bi-sliders me-2"></i>Master Data</a>
-        <a class="nav-link" href="pages/upload.html?kategori=MATERI%20PEMBELAJARAN"><i class="bi bi-folder2-open me-2"></i>Arsip Dokumen</a>
-      </nav>
+    </div>
 
-      <nav class="nav flex-column flex-grow-1">
-        
-          <div class="nav-group">
-          <div class="nav-group-title"><i class="bi bi-clipboard-check me-2">Administrasi Penilaian</div>
-              <a class="nav-link" href="pages/adm-penilaian.html?kategori=Program%20Penilaian">Program Penilaian</a>
-              <a class="nav-link" href="pages/adm-penilaian.html?kategori=Pedoman%20Penilaian">Pedoman Penilaian</a>
-          </div>
-       
-        
-        <div class="nav-group">
-          <div class="nav-group-title">Administrasi Sumatif/TKA</div>
-              <a class="nav-link" href="pages/sumatif_tka.html?jenis=Sumatif%20Akhir%20Semester">Sumatif Akhir Semester</a>
-              <a class="nav-link" href="pages/sumatif_tka.html?jenis=Sumatif%20Akhir%20Jenjang">Sumatif Akhir Jenjang</a>
-              <a class="nav-link" href="pages/sumatif_tka.html?jenis=TKA">TKA</a>
+    <!-- Sub-menu Administrasi Sumatif / TKA -->
+    <div class="mt-1">
+      <button class="btn w-100 d-flex justify-content-between align-items-center px-3 py-2 text-dark fw-semibold rounded-3"
+              type="button" data-bs-toggle="collapse" data-bs-target="#menuSumatifTka"
+              aria-expanded="true" aria-controls="menuSumatifTka">
+        <span><i class="bi bi-clipboard-check me-2 text-primary"></i>Administrasi Sumatif/TKA</span>
+        <i class="bi bi-chevron-down small"></i>
+      </button>
+      <div class="collapse show ps-4 pt-1" id="menuSumatifTka">
+        <div class="nav flex-column gap-1">
+          <a class="nav-link rounded-3 px-2 py-1 text-secondary" href="pages/administrasi-sumatif-tka.html?jenis=SAS">
+            <i class="bi bi-calendar-check me-2"></i>Sumatif Akhir Semester
+          </a>
+          <a class="nav-link rounded-3 px-2 py-1 text-secondary" href="pages/administrasi-sumatif-tka.html?jenis=SAJ">
+            <i class="bi bi-award me-2"></i>Sumatif Akhir Jenjang
+          </a>
+          <a class="nav-link rounded-3 px-2 py-1 text-secondary" href="pages/administrasi-sumatif-tka.html?jenis=TKA">
+            <i class="bi bi-patch-check me-2"></i>TKA
+          </a>
         </div>
-    
-      </nav>
-      
-      <button id="btnLogout" class="btn btn-outline-light btn-sm mt-3"><i class="bi bi-box-arrow-right me-1"></i>Keluar</button>
-    </aside>
+      </div>
+    </div>
+  </div>
+</aside>
 
     <!-- Konten Utama -->
     <div class="flex-grow-1 d-flex flex-column min-vh-100">
@@ -431,6 +458,23 @@ document.getElementById('form-sumatif').addEventListener('submit', async (e) => 
     ? `Berhasil disimpan (ID: ${res.id}).`
     : `Gagal: ${res.message}`;
 });
+
+    (function highlightSidebarLink() {
+  const currentPath = window.location.pathname.split('/').pop() || 'dashboard-admin.html';
+  const currentJenis = new URLSearchParams(window.location.search).get('jenis') || '';
+
+  document.querySelectorAll('#adminSidebarNav a.nav-link').forEach(link => {
+    const href = link.getAttribute('href') || '';
+    const [hrefPath, hrefQuery] = href.split('?');
+    const fileMatch = hrefPath.endsWith(currentPath);
+    const queryMatch = !hrefQuery || hrefQuery === `jenis=${currentJenis}`;
+
+    if (fileMatch && queryMatch) {
+      link.classList.add('bg-primary-subtle', 'text-primary', 'fw-bold');
+      link.classList.remove('text-dark', 'text-secondary');
+    }
+  });
+})();
     
   </script>
 </body>
