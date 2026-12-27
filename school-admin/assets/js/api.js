@@ -36,3 +36,29 @@ function requireAuth(allowedRole = null) {
   }
   return user;
 }
+
+
+const AdminAPI = {
+  async request(params, method = 'GET', body = null) {
+    const baseUrl = window.APP_CONFIG.GAS_WEB_APP_URL;
+    if (method === 'GET') {
+      const qs = new URLSearchParams(params).toString();
+      const res = await fetch(`${baseUrl}?${qs}`);
+      return res.json();
+    }
+    const res = await fetch(baseUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' }, // hindari preflight CORS GAS
+      body: JSON.stringify(body)
+    });
+    return res.json();
+  },
+
+  getStudents: () => AdminAPI.request({ action: 'getStudents' }),
+  importStudents: (students) => AdminAPI.request({}, 'POST', { action: 'importStudents', students }),
+  updateStudent: (student) => AdminAPI.request({}, 'POST', { action: 'updateStudent', student }),
+  deleteStudent: (id) => AdminAPI.request({}, 'POST', { action: 'deleteStudent', id }),
+
+  uploadAssessmentDoc: (payload) => AdminAPI.request({}, 'POST', { action: 'uploadAssessmentDoc', ...payload }),
+  uploadSummativeReport: (payload) => AdminAPI.request({}, 'POST', { action: 'uploadSummativeReport', ...payload })
+};
