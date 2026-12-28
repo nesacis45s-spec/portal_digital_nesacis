@@ -30,7 +30,7 @@
       </div>
       <nav class="nav flex-column flex-grow-1">
         <a class="nav-link active" href="dashboard-admin.html"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
-        <a class="nav-link" href="pages/monitoring.html"><i class="bi bi-clipboard-check me-2"></i>Monitoring</a>
+        <a class="nav-link" href="pages/monitoring.html"><i class="bi bi-clipboard-check me-2"></i>Monitoring Kelengkapan</a>
         <a class="nav-link" href="pages/data-guru.html"><i class="bi bi-people me-2"></i>Data Guru</a>
         <a class="nav-link" href="pages/data-siswa.html"><i class="bi bi-mortarboard me-2"></i>Data Siswa</a>
         <a class="nav-link" href="pages/master-data.html"><i class="bi bi-sliders me-2"></i>Master Data</a>
@@ -64,30 +64,39 @@
         </div>
 
         <!-- Ringkasan Statistik Utama -->
-        <div class="row g-3 mb-4">
-          <div class="col-6 col-xl-3">
-            <div class="card stat-card p-3 bg-white">
-              <div class="text-muted small">Total Guru</div>
+        <div class="row row-cols-2 row-cols-md-3 row-cols-xl-5 g-3 mb-4">
+          <div class="col">
+            <div class="card stat-card p-3 bg-white h-100">
+              <div class="text-muted small"><i class="bi bi-people me-1"></i>Jumlah Guru</div>
               <div class="fs-3 fw-bold text-primary" id="statTotalGuru">0</div>
               <div class="small text-success" id="statGuruAktif">0 aktif</div>
+              <a href="pages/data-guru.html" class="stretched-link" aria-label="Buka Data Guru"></a>
             </div>
           </div>
-          <div class="col-6 col-xl-3">
-            <div class="card stat-card p-3 bg-white">
+          <div class="col">
+            <div class="card stat-card p-3 bg-white h-100">
+              <div class="text-muted small"><i class="bi bi-mortarboard me-1"></i>Jumlah Siswa</div>
+              <div class="fs-3 fw-bold text-primary" id="statTotalSiswa">0</div>
+              <div class="small text-success" id="statSiswaAktif">0 aktif</div>
+              <a href="pages/data-siswa.html" class="stretched-link" aria-label="Buka Data Siswa"></a>
+            </div>
+          </div>
+          <div class="col">
+            <div class="card stat-card p-3 bg-white h-100">
               <div class="text-muted small">Total Dokumen</div>
               <div class="fs-3 fw-bold text-primary" id="statTotalDok">0</div>
               <div class="small text-muted">Tersimpan di Drive</div>
             </div>
           </div>
-          <div class="col-6 col-xl-3">
-            <div class="card stat-card p-3 bg-white">
+          <div class="col">
+            <div class="card stat-card p-3 bg-white h-100">
               <div class="text-muted small">Materi & Modul</div>
               <div class="fs-3 fw-bold text-primary" id="statMateriModul">0</div>
               <div class="small text-muted">Materi + Bahan Ajar</div>
             </div>
           </div>
-          <div class="col-6 col-xl-3">
-            <div class="card stat-card p-3 bg-white">
+          <div class="col">
+            <div class="card stat-card p-3 bg-white h-100">
               <div class="text-muted small">Rapor & Legger</div>
               <div class="fs-3 fw-bold text-primary" id="statRaporLegger">0</div>
               <div class="small text-muted">Evaluasi akhir</div>
@@ -150,7 +159,7 @@
     <div class="offcanvas-body">
       <nav class="nav flex-column">
         <a class="nav-link active" href="dashboard-admin.html">Dashboard</a>
-        <a class="nav-link" href="pages/monitoring.html">Monitoring</a>
+        <a class="nav-link" href="pages/monitoring.html">Monitoring Kelengkapan</a>
         <a class="nav-link" href="pages/data-guru.html">Data Guru</a>
         <a class="nav-link" href="pages/data-siswa.html">Data Siswa</a>
         <a class="nav-link" href="pages/master-data.html">Master Data</a>
@@ -189,6 +198,9 @@
       document.getElementById('statTotalDok').textContent = stats.total_dokumen ?? 0;
       document.getElementById('statMateriModul').textContent = (kc['MATERI PEMBELAJARAN'] || 0) + (kc['MODUL BAHAN AJAR'] || 0);
       document.getElementById('statRaporLegger').textContent = (kc['FILE RAPOR'] || 0) + (kc['LEGGER'] || 0);
+
+      document.getElementById('statTotalSiswa').textContent = res.total_siswa ?? 0;
+      document.getElementById('statSiswaAktif').textContent = `${res.siswa_aktif ?? 0} aktif`;
 
       const labels = Object.keys(kc);
       const values = Object.values(kc);
