@@ -1,0 +1,249 @@
+// Halaman berkas khusus Admin. Isi form mengikuti parameter ?modul=
+(function () {
+  // Batas teknis Google Apps Script (bukan pembatasan aplikasi)
+  const BATAS_TEKNIS_MB = 35;
+
+  const SLOT_KEGIATAN = [
+    ['hadir_panitia', 'Daftar Hadir Panitia'],
+    ['hadir_pengawas', 'Daftar Hadir Pengawas'],
+    ['hadir_peserta', 'Daftar Hadir Peserta'],
+    ['berita_acara', 'Berita Acara']
+  ];
+  const MODUL = {
+    penilaian: {
+      judul: 'Berkas Penilaian', namaLabel: 'Nama Dokumen',
+      fields: ['nama', 'tahun_pelajaran', 'kategori'], slots: [['dokumen', 'Berkas Dokumen']]
+    },
+    sas: { judul: 'Sumatif Akhir Semester', fields: ['nama', 'tahun_pelajaran', 'semester', 'kelas'], slots: SLOT_KEGIATAN, catatan: 'Catatan Kegiatan' },
+    saj: { judul: 'Sumatif Akhir Jenjang', fields: ['nama', 'tahun_pelajaran', 'semester', 'kelas'], slots: SLOT_KEGIATAN, catatan: 'Catatan Kegiatan' },
+    tka: { judul: 'Administrasi TKA', fields: ['nama', 'tanggal'], slots: SLOT_KEGIATAN, catatan: 'Catatan Kegiatan' },
+    pelaporan: {
+      judul: 'Pelaporan Hasil Belajar', fields: ['nama', 'tanggal', 'tahun_pelajaran', 'semester'], catatan: 'Catatan Kejadian',
+      slots: [
+        ['serah_terima_rapor', 'Berkas Serah Terima Rapor'],
+        ['kumpulan_rapor', 'Kumpulan Rapor'],
+        ['kumpulan_leger', 'Kumpulan Leger/Paralel'],
+        ['dokumentasi', 'Dokumentasi Kegiatan']
+      ]
+    }
+  };
+  const KATEGORI = ['Program Penilaian', 'Panduan Penilaian', 'Program SAS', 'Program SAJ', 'Program TKA', 'Laporan-laporan'];
+  const LABEL = { tahun_pelajaran: 'Tahun Ajaran', semester: 'Semester', kelas: 'Kelas', kategori: 'Kategori', tanggal: 'Tanggal' };
+
+  const el = id => document.getElementById(id);
+  const modul = new URLSearchParams(window.location.search).get('modul');
+  const def = MODUL[modul] || MODUL.penilaian;
+  const modulKey = MODUL[modul] ? modul : 'penilaian';
+  let records = [];
+  let target = null; // tujuan tombol "Tambah" pada daftar
+
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function showAlert(type, msg) {
+    el('alertBox').className = `alert alert-${type} small py-2`;
+    el('alertBox').textContent = msg;
+  }
+
+  function renderForm(master) {
+    const options = list => list.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`).join('');
+    const sources = {
+      tahun_pelajaran: master.TAHUN_PELAJARAN || [],
+      semester: master.SEMESTER || [],
+      kelas: [...(master.KELAS || []), 'Semua Kelas'],
+      kategori: KATEGORI
+    };
+    const field = key => {
+      const label = key === 'nama' ? (def.namaLabel || 'Nama Kegiatan') : LABEL[key];
+      const input = sources[key]
+        ? `<select id="f-${key}" class="form-select" required>${options(sources[key])}</select>`
+        : `<input type="${key === 'tanggal' ? 'date' : 'text'}" id="f-${key}" class="form-control" required>`;
+      return `<div class="mb-3"><label class="form-label small fw-semibold" for="f-${key}">${label} *</label>${input}</div>`;
+    };
+    const slot = ([key, label]) => `
+      <div class="mb-3">
+        <label class="form-label small fw-semibold" for="s-${key}">Upload ${label}${def.slots.length === 1 ? ' *' : ''}</label>
+        <input type="file" id="s-${key}" data-slot="${key}" class="form-control form-control-sm" multiple ${def.slots.length === 1 ? 'required' : ''}>
+      </div>`;
+    el('formFields').innerHTML = def.fields.map(field).join('') + def.slots.map(slot).join('') +
+      (def.catatan ? `<div class="mb-3"><label class="form-label small fw-semibold" for="f-catatan">${def.catatan}</label>
+        <textarea id="f-catatan" class="form-control" rows="3"></textarea></div>` : '');
+    el('btnSave').disabled = false;
+  }
+
+  function renderList() {
+    const q = el('searchInput').value.trim().toLowerCase();
+    const list = records.filter(r => !q || [r.nama, r.kategori, r.tahun_pelajaran, r.kelas, r.tanggal, r.catatan]
+      .some(v => String(v).toLowerCase().includes(q)));
+    if (!list.length) {
+      el('berkasList').innerHTML = `<div class="text-center text-muted small py-4">${records.length ? 'Tidak ada yang cocok.' : 'Belum ada dokumen.'}</div>`;
+      return;
+    }
+    const tombol = (aksi, rid, fid, icon, warna, judul) =>
+      `<button type="button" class="btn btn-sm btn-outline-${warna} ms-1" title="${judul}" aria-label="${judul}" data-aksi="${aksi}" data-id="${escapeHtml(rid)}" data-fid="${escapeHtml(fid)}"><i class="bi ${icon}"></i></button>`;
+
+    el('berkasList').innerHTML = list.map(r => {
+      const info = [r.kategori, r.tanggal && new Date(r.tanggal + 'T00:00:00').toLocaleDateString('id-ID'),
+        r.tahun_pelajaran, r.semester, r.kelas && `Kelas ${r.kelas}`].filter(Boolean).map(escapeHtml).join(' • ');
+      const slots = def.slots.map(([key, label]) => {
+        const files = r.files.filter(f => f.slot === key);
+        return `
+          <div class="border-top py-2">
+            <div class="d-flex justify-content-between align-items-center">
+              <span class="fw-semibold">${label}</span>
+              <button type="button" class="btn btn-sm btn-link p-0" data-aksi="tambah" data-id="${escapeHtml(r.id)}" data-fid="${key}"><i class="bi bi-plus-lg"></i> Tambah</button>
+            </div>
+            ${files.length ? files.map(f => `
+              <div class="d-flex justify-content-between align-items-center mt-1">
+                <span class="text-muted text-break">${escapeHtml(f.name)}</span>
+                <span class="text-nowrap">
+                  ${tombol('unduh', r.id, f.fid, 'bi-download', 'primary', 'Unduh')}
+                  ${tombol('hapus-file', r.id, f.fid, 'bi-trash', 'danger', 'Hapus berkas')}
+                </span>
+              </div>`).join('') : '<div class="text-muted">Belum ada berkas.</div>'}
+          </div>`;
+      }).join('');
+      return `
+        <div class="border rounded-3 p-3 mb-3 small">
+          <div class="d-flex justify-content-between gap-2 mb-2">
+            <div>
+              <div class="fw-bold text-break">${escapeHtml(r.nama)}</div>
+              <div class="text-muted">${info}</div>
+            </div>
+            <div>${tombol('hapus', r.id, '', 'bi-trash', 'danger', 'Hapus seluruh data ini')}</div>
+          </div>
+          ${slots}
+          ${r.catatan ? `<div class="border-top pt-2"><span class="fw-semibold">${def.catatan || 'Catatan'}:</span> <span style="white-space: pre-wrap;">${escapeHtml(r.catatan)}</span></div>` : ''}
+        </div>`;
+    }).join('');
+  }
+
+  async function loadList() {
+    const res = await apiCall('admin_berkas_list', { payload: { modul: modulKey } });
+    if (!res.success) {
+      el('berkasList').innerHTML = '<div class="text-center text-muted small py-4">Data belum bisa dimuat.</div>';
+      return showAlert('danger', res.message || 'Gagal memuat data.');
+    }
+    records = res.data;
+    renderList();
+  }
+
+  const readBase64 = file => new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result.split(',')[1]);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+
+  function cekBerkas(files) {
+    for (const file of files) {
+      const ext = file.name.split('.').pop().toLowerCase();
+      if (!APP_CONFIG.ALLOWED_EXT.includes(ext)) return `Format .${ext} tidak diizinkan (${file.name}).`;
+      if (file.size > BATAS_TEKNIS_MB * 1048576) return `${file.name} melebihi ${BATAS_TEKNIS_MB} MB, batas teknis Google Apps Script.`;
+    }
+    return '';
+  }
+
+  // Satu berkas per permintaan agar ukuran kiriman tidak menumpuk
+  async function uploadFiles(id, queue) {
+    const gagal = [];
+    for (let i = 0; i < queue.length; i++) {
+      const { slot, file } = queue[i];
+      showAlert('info', `Mengunggah berkas ${i + 1} dari ${queue.length}: ${file.name}`);
+      try {
+        const res = await apiCall('admin_berkas_add_file', {
+          payload: { id, slot, file_name: file.name, mime_type: file.type || 'application/octet-stream', base64_data: await readBase64(file) }
+        });
+        if (!res.success) gagal.push(`${file.name}: ${res.message}`);
+      } catch (e) {
+        gagal.push(`${file.name}: gagal dikirim`);
+      }
+    }
+    return gagal;
+  }
+
+  function selesai(gagal, pesan) {
+    if (gagal.length) return showAlert('danger', `Sebagian berkas gagal diunggah. ${gagal.join('; ')}. Gunakan tombol Tambah untuk mengulang.`);
+    el('alertBox').className = 'alert d-none';
+    showSuccessPopup(pesan);
+  }
+
+  el('berkasForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const queue = [...document.querySelectorAll('input[data-slot]')]
+      .flatMap(input => [...input.files].map(file => ({ slot: input.dataset.slot, file })));
+    if (!queue.length) return showAlert('warning', 'Pilih minimal satu berkas.');
+    const salah = cekBerkas(queue.map(q => q.file));
+    if (salah) return showAlert('danger', salah);
+
+    el('btnSave').disabled = true;
+    const payload = { modul: modulKey };
+    [...def.fields, 'catatan'].forEach(k => payload[k] = el(`f-${k}`) ? el(`f-${k}`).value.trim() : '');
+    const res = await apiCall('admin_berkas_save', { payload });
+    if (res.success) {
+      const gagal = await uploadFiles(res.id, queue);
+      el('berkasForm').reset();
+      await loadList();
+      selesai(gagal, `${queue.length} berkas tersimpan.`);
+    } else {
+      showAlert('danger', res.message || 'Gagal menyimpan.');
+    }
+    el('btnSave').disabled = false;
+  });
+
+  el('berkasList').addEventListener('click', async e => {
+    const button = e.target.closest('button[data-aksi]');
+    if (!button) return;
+    const { aksi, id, fid } = button.dataset;
+    if (aksi === 'tambah') {
+      target = { id, slot: fid };
+      el('addFileInput').value = '';
+      return el('addFileInput').click();
+    }
+    if (aksi === 'hapus' && !confirm('Hapus data ini beserta seluruh berkasnya?')) return;
+    if (aksi === 'hapus-file' && !confirm('Hapus berkas ini?')) return;
+
+    button.disabled = true;
+    const action = { unduh: 'admin_berkas_download', hapus: 'admin_berkas_delete', 'hapus-file': 'admin_berkas_delete_file' }[aksi];
+    const res = await apiCall(action, { payload: { id, file_id: fid } });
+    button.disabled = false;
+    if (!res.success) return showAlert('danger', res.message || 'Proses gagal.');
+    if (aksi === 'unduh') {
+      const a = document.createElement('a');
+      a.href = `data:${res.mime_type};base64,${res.base64_data}`;
+      a.download = res.file_name;
+      return a.click();
+    }
+    showAlert('success', res.message);
+    await loadList();
+  });
+
+  el('addFileInput').addEventListener('change', async () => {
+    const files = [...el('addFileInput').files];
+    if (!files.length || !target) return;
+    const salah = cekBerkas(files);
+    if (salah) return showAlert('danger', salah);
+    const gagal = await uploadFiles(target.id, files.map(file => ({ slot: target.slot, file })));
+    await loadList();
+    selesai(gagal, `${files.length} berkas ditambahkan.`);
+  });
+
+  el('searchInput').addEventListener('input', renderList);
+  el('btnLogout').addEventListener('click', () => logoutSystem('../login.html'));
+
+  if (requireAuth('admin')) {
+    el('pageTitle').textContent = def.judul;
+    document.title = `${def.judul} - Sistem Administrasi Sekolah`;
+    apiCall('get_master_data').then(res => {
+      if (!res.success) return showAlert('danger', res.message || 'Gagal memuat data master.');
+      renderForm(res.data);
+      loadList();
+    });
+  }
+})();
