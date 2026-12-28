@@ -84,7 +84,7 @@
             <div class="drop-zone mb-3" id="dropZone">
               <i class="bi bi-file-earmark-arrow-up fs-1 text-primary"></i>
               <div class="fw-semibold mt-2 small">Tarik & lepas file ke sini, atau klik untuk memilih</div>
-              <div class="text-muted" style="font-size: 0.78rem;">PDF, DOC/X, XLS/X, PPT/X, JPG, PNG, MP4, ZIP (Maks. 25 MB)</div>
+              <div class="text-muted" style="font-size: 0.78rem;">PDF, DOC/X, XLS/X, PPT/X, JPG, PNG, MP4, ZIP<span id="batasUkuran"></span></div>
               <input type="file" id="fileInput" class="d-none">
             </div>
 
@@ -147,6 +147,7 @@
   <script src="../assets/js/config.js"></script>
   <script src="../assets/js/api.js"></script>
   <script src="../assets/js/auth.js"></script>
+  <script src="../assets/js/popup.js"></script>
   <script>
     document.getElementById('btnLogout')?.addEventListener('click', () => logoutSystem('../login.html'));
   </script>
@@ -179,6 +180,7 @@
       } else {
         initMasterSelects();
       }
+      document.getElementById('batasUkuran').textContent = user.role === 'admin' ? '' : ` (Maks. ${APP_CONFIG.MAX_FILE_SIZE_MB} MB)`;
       loadDocs();
     }
 
@@ -216,8 +218,10 @@
 
     function handleFileSelection(file) {
       if (!file) return;
+      selectedFile = null;
+      document.getElementById('fileInfo').classList.add('d-none');
       const ext = file.name.split('.').pop().toLowerCase();
-      const maxBytes = (APP_CONFIG.MAX_FILE_SIZE_MB || 25) * 1024 * 1024;
+      const maxBytes = user.role === 'admin' ? Infinity : APP_CONFIG.MAX_FILE_SIZE_MB * 1024 * 1024;
       if (!APP_CONFIG.ALLOWED_EXT.includes(ext)) {
         return showAlert('danger', `Format .${ext} tidak diizinkan.`);
       }
@@ -281,8 +285,11 @@
       btn.disabled = false;
 
       if (res.success) {
-        showAlert('success', res.message);
+        document.getElementById('formAlert').className = 'alert d-none';
+        showSuccessPopup(res.message);
         document.getElementById('uploadForm').reset();
+        fileInput.value = '';
+        document.getElementById('uploadProgressWrap').classList.add('d-none');
         document.getElementById('fileInfo').classList.add('d-none');
         selectedFile = null;
         loadDocs();
