@@ -53,7 +53,7 @@
               <input type="text" id="namaDokumen" class="form-control" placeholder="tulis nama dokumen disini" required>
             </div>
 
-            <div class="row g-2 mb-3">
+            <div class="row g-2 mb-3 field-akademik">
               <div class="col-6">
                 <label class="form-label small fw-semibold">Tahun Pelajaran *</label>
                 <select id="tahunPelajaran" class="form-select" required></select>
@@ -64,7 +64,7 @@
               </div>
             </div>
 
-            <div class="row g-2 mb-3">
+            <div class="row g-2 mb-3 field-akademik">
               <div class="col-6">
                 <label class="form-label small fw-semibold">Mata Pelajaran *</label>
                 <select id="mapel" class="form-select" required></select>
@@ -75,7 +75,7 @@
               </div>
             </div>
 
-            <div class="mb-3">
+            <div class="mb-3 field-akademik">
               <label class="form-label small fw-semibold">Keterangan</label>
               <textarea id="keterangan" class="form-control" rows="2" placeholder="Catatan tambahan (opsional)"></textarea>
             </div>
@@ -115,8 +115,9 @@
               <thead class="table-light">
                 <tr>
                   <th>Dokumen</th>
-                  <th>Mapel / Kelas</th>
-                  <th>Periode</th>
+                  <th class="field-akademik">Mapel / Kelas</th>
+                  <th class="field-akademik">Periode</th>
+                  <th class="field-lainnya d-none">Tanggal</th>
                   <th class="text-end">Aksi</th>
                 </tr>
               </thead>
@@ -152,6 +153,7 @@
   <script>
     const params = new URLSearchParams(window.location.search);
     const kategori = params.get('kategori') || 'MATERI PEMBELAJARAN';
+    const isLainnya = kategori === 'DOKUMEN LAINNYA';
     let selectedFile = null;
     let allDocs = [];
 
@@ -160,13 +162,23 @@
       document.getElementById('pageTitle').textContent = `Upload • ${kategori}`;
       document.getElementById('userLabel').textContent = `${user.nama_lengkap} (${user.role})`;
       document.getElementById('btnBack').href = user.role === 'admin' ? '../dashboard-admin.html' : '../dashboard-guru.html';
-      const akses = ['FILE RAPOR', 'LEGGER'].includes(kategori)
+      const akses = ['FILE RAPOR', 'LEGGER', 'DOKUMEN LAINNYA'].includes(kategori)
         ? ['bi-lock', 'Kategori ini hanya terlihat oleh Anda dan Admin.']
         : ['MATERI PEMBELAJARAN', 'MODUL BAHAN AJAR', 'MEDIA PEMBELAJARAN'].includes(kategori)
           ? ['bi-globe', 'Unggahan di kategori ini tampil di Beranda dan bisa diunduh siapa saja. Jangan sertakan data pribadi atau nilai siswa.']
           : ['bi-people', 'Tidak tampil di Beranda. Terlihat oleh Anda, guru semapel, dan Admin.'];
       document.getElementById('infoAkses').innerHTML = `<i class="bi ${akses[0]} me-1"></i>${akses[1]}`;
-      initMasterSelects();
+      if (isLainnya) {
+        // Form hanya berisi nama dokumen dan berkas
+        document.querySelectorAll('.field-akademik').forEach(el => {
+          el.classList.add('d-none');
+          el.querySelectorAll('select').forEach(s => s.required = false);
+        });
+        document.querySelector('.field-lainnya').classList.remove('d-none');
+        document.getElementById('searchInput').placeholder = 'Cari dokumen...';
+      } else {
+        initMasterSelects();
+      }
       loadDocs();
     }
 
@@ -298,8 +310,10 @@
             <div class="text-muted text-break" style="font-size:0.75rem;">${escapeHtml(d.nama_file)}</div>
             <span class="badge ${d.is_mine ? 'bg-primary-subtle text-primary' : 'bg-success-subtle text-success'}">${d.is_mine ? 'Unggahan saya' : escapeHtml(d.nama_guru)}</span>
           </td>
-          <td>${escapeHtml(d.mapel)} • ${escapeHtml(d.kelas)}</td>
-          <td>${escapeHtml(d.tahun_pelajaran)} (${escapeHtml(d.semester)})</td>
+          ${isLainnya
+            ? `<td>${new Date(d.tanggal_upload).toLocaleDateString('id-ID')}</td>`
+            : `<td>${escapeHtml(d.mapel)} • ${escapeHtml(d.kelas)}</td>
+          <td>${escapeHtml(d.tahun_pelajaran)} (${escapeHtml(d.semester)})</td>`}
           <td class="text-end text-nowrap">
             <button class="btn btn-sm btn-outline-info me-1" title="Lihat" onclick="previewDoc('${d.id_dokumen}', '${encodeURIComponent(d.nama_file).replace(/'/g, '%27')}')">
               <i class="bi bi-eye"></i>
