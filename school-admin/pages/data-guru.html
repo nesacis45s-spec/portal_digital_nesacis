@@ -18,11 +18,11 @@
     </div>
     <div class="d-flex flex-wrap align-items-center gap-2">
       <button type="button" id="btnTemplateGuru" class="btn btn-sm btn-outline-primary">
-        <i class="bi bi-file-earmark-arrow-down me-1"></i>Template CSV
+        <i class="bi bi-file-earmark-arrow-down me-1"></i>Template Excel
       </button>
       <label class="btn btn-sm btn-outline-primary mb-0">
-        <i class="bi bi-upload me-1"></i>Impor CSV
-        <input type="file" id="csvFileInput" accept=".csv" class="d-none">
+        <i class="bi bi-upload me-1"></i>Impor Excel/CSV
+        <input type="file" id="csvFileInput" accept=".xlsx,.xls,.csv" class="d-none">
       </label>
       <button type="button" id="btnExportGuru" class="btn btn-sm btn-outline-secondary">
         <i class="bi bi-download me-1"></i>Ekspor CSV
@@ -35,6 +35,15 @@
 
   <main class="container py-4">
     <div id="alertBox" class="alert d-none small py-2" role="alert"></div>
+    <div id="skippedBox" class="card card-modern p-3 bg-white mb-3 d-none">
+      <h6 class="fw-bold text-primary mb-2">Baris yang dilewati</h6>
+      <div class="table-responsive" style="max-height: 220px;">
+        <table class="table table-sm small mb-0">
+          <thead class="table-light"><tr><th>Baris</th><th>Nama</th><th>Alasan</th></tr></thead>
+          <tbody id="skippedBody"></tbody>
+        </table>
+      </div>
+    </div>
 
     <div class="row g-4">
       <div class="col-lg-4">
@@ -146,6 +155,7 @@
     </div>
   </div>
 
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script src="../assets/js/config.js"></script>
   <script src="../assets/js/api.js"></script>
   <script src="../assets/js/auth.js"></script>
@@ -180,31 +190,6 @@
     function csvEscape(val) {
       const s = String(val ?? '');
       return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-    }
-
-    function parseCsvLine(line) {
-      const result = [];
-      let current = '';
-      let inQuotes = false;
-
-      for (let i = 0; i < line.length; i++) {
-        const ch = line[i];
-        if (ch === '"') {
-          if (inQuotes && line[i + 1] === '"') {
-            current += '"';
-            i++;
-          } else {
-            inQuotes = !inQuotes;
-          }
-        } else if (ch === ',' && !inQuotes) {
-          result.push(current.trim());
-          current = '';
-        } else {
-          current += ch;
-        }
-      }
-      result.push(current.trim());
-      return result;
     }
 
     let masterMapel = [];
@@ -397,21 +382,27 @@
       ));
     });
 
-    // Template CSV selaras dengan kolom tabel & kebutuhan impor
+    const IMPORT_HEADERS = ['nama_lengkap', 'nip_nuptk', 'username', 'mapel', 'role', 'status', 'password'];
+    const HEADER_ALIASES = {
+      nama_lengkap: ['namalengkap', 'nama', 'namaguru'],
+      nip_nuptk: ['nipnuptk', 'nip', 'nuptk'],
+      username: ['username', 'namapengguna'],
+      mapel: ['mapel', 'matapelajaran'],
+      role: ['role', 'peran'],
+      status: ['status'],
+      password: ['password', 'katasandi']
+    };
+
     document.getElementById('btnTemplateGuru').addEventListener('click', () => {
-      const rows = [
-        ['nama_lengkap', 'nip_nuptk', 'username', 'mapel', 'role', 'status', 'password'],
-        ['Budi Santoso, S.Pd.', '198501012010011001', 'budi.santoso', 'Informatika; Matematika', 'guru', 'aktif', 'Guru123!'],
-        ['Siti Rahmawati, M.Pd.', '-', 'siti.rahmawati', 'Matematika', 'guru', 'aktif', 'Guru123!']
-      ];
-      const csv = rows.map(r => r.map(csvEscape).join(',')).join('\r\n');
-      const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'template-data-guru.csv';
-      a.click();
-      URL.revokeObjectURL(url);
+      if (!window.XLSX) return showAlert('danger', 'Pustaka Excel gagal dimuat. Periksa koneksi lalu muat ulang halaman.');
+      const ws = XLSX.utils.aoa_to_sheet([IMPORT_HEADERS]);
+      // Kolom NIP diformat teks agar 18 digit tidak dibulatkan Excel
+      for (let r = 1; r <= 300; r++) ws[XLSX.utils.encode_cell({ r, c: 1 })] = { t: 's', v: '', z: '@' };
+      ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: 300, c: IMPORT_HEADERS.length - 1 } });
+      ws['!cols'] = [32, 22, 18, 28, 8, 8, 14].map(wch => ({ wch }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, 'Guru');
+      XLSX.writeFile(wb, 'template-data-guru.xlsx', { cellStyles: true });
     });
 
     document.getElementById('btnExportGuru').addEventListener('click', () => {
@@ -429,59 +420,80 @@
       URL.revokeObjectURL(url);
     });
 
+    async function readWorkbook(file) {
+      if (!/\.csv$/i.test(file.name)) return XLSX.read(await file.arrayBuffer(), { type: 'array' });
+      const text = (await file.text()).replace(/^\uFEFF/, '');
+      // Excel berpengaturan Indonesia memakai titik koma; kenali pemisah dari baris judul
+      const header = text.split(/\r?\n/)[0];
+      const count = ch => header.split(ch).length - 1;
+      const FS = [';', '\t', ','].sort((a, b) => count(b) - count(a))[0];
+      // raw: true menjaga NIP dan 0 di depan tetap berupa teks
+      return XLSX.read(text, { type: 'string', raw: true, FS });
+    }
+
+    async function parseGuruFile(file) {
+      const wb = await readWorkbook(file);
+      const table = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: true, defval: '', blankrows: true });
+
+      let headerRow = -1;
+      let cols = {};
+      for (let r = 0; r < Math.min(table.length, 15) && headerRow < 0; r++) {
+        const found = {};
+        table[r].forEach((title, c) => {
+          const clean = String(title).toLowerCase().replace(/[^a-z]/g, '');
+          const key = Object.keys(HEADER_ALIASES).find(k => HEADER_ALIASES[k].includes(clean));
+          if (key && found[key] === undefined) found[key] = c;
+        });
+        if (found.nama_lengkap !== undefined && found.username !== undefined) {
+          headerRow = r;
+          cols = found;
+        }
+      }
+      if (headerRow < 0) throw new Error('Kolom nama_lengkap dan username tidak ditemukan. Gunakan Template Excel.');
+
+      const rows = [];
+      for (let r = headerRow + 1; r < table.length; r++) {
+        const item = { baris: r + 1 };
+        IMPORT_HEADERS.forEach(key => {
+          const value = cols[key] === undefined ? '' : table[r][cols[key]] ?? '';
+          // Angka di atas 15 digit sudah dibulatkan Excel, jangan disimpan diam-diam
+          if (key === 'nip_nuptk' && typeof value === 'number' && value > Number.MAX_SAFE_INTEGER) {
+            throw new Error(`NIP di baris ${r + 1} tersimpan sebagai angka sehingga digitnya berubah. Format kolom NIP sebagai Teks, lalu ketik ulang.`);
+          }
+          item[key] = String(value).trim();
+        });
+        if (IMPORT_HEADERS.some(key => item[key])) rows.push(item);
+      }
+      return rows;
+    }
+
     document.getElementById('csvFileInput').addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
+      document.getElementById('skippedBox').classList.add('d-none');
 
-      const text = (await file.text()).replace(/^\uFEFF/, '');
-      const lines = text.split(/\r?\n/).filter(l => l.trim());
-      if (lines.length < 2) {
-        showAlert('warning', 'File CSV tidak berisi data guru.');
+      try {
+        if (!window.XLSX) throw new Error('Pustaka Excel gagal dimuat. Periksa koneksi lalu muat ulang halaman.');
+        const rows = await parseGuruFile(file);
+        if (!rows.length) throw new Error('File tidak berisi data guru.');
+
+        showAlert('info', `Mengimpor ${rows.length} baris, mohon tunggu...`);
+        const res = await apiCall('admin_import_users', { payload: { rows } });
+        if (!res.success) throw new Error(res.message || 'Impor gagal.');
+
+        showAlert('success', res.message);
+        if (res.skipped && res.skipped.length) {
+          document.getElementById('skippedBody').innerHTML = res.skipped.map(s => `
+            <tr><td>${escapeHtml(s.baris)}</td><td>${escapeHtml(s.nama)}</td><td>${escapeHtml(s.alasan)}</td></tr>
+          `).join('');
+          document.getElementById('skippedBox').classList.remove('d-none');
+        }
+        await loadUsers();
+      } catch (err) {
+        showAlert('danger', err.message);
+      } finally {
         e.target.value = '';
-        return;
       }
-
-      const headers = parseCsvLine(lines[0]).map(h => h.toLowerCase());
-      const idx = (name, fallback) => {
-        const found = headers.indexOf(name);
-        return found >= 0 ? found : fallback;
-      };
-
-      const iNama = idx('nama_lengkap', 0);
-      const iNip = idx('nip_nuptk', 1);
-      const iUser = idx('username', 2);
-      const iMapel = idx('mapel', 3);
-      const iRole = idx('role', 4);
-      const iStatus = idx('status', 5);
-      const iPass = idx('password', 6);
-
-      let added = 0;
-      for (let i = 1; i < lines.length; i++) {
-        const cols = parseCsvLine(lines[i]);
-        const nama_lengkap = cols[iNama] || '';
-        const username = cols[iUser] || '';
-        if (!nama_lengkap || !username) continue;
-
-        const roleVal = (cols[iRole] || 'guru').toLowerCase() === 'admin' ? 'admin' : 'guru';
-        const statusVal = (cols[iStatus] || 'aktif').toLowerCase() === 'nonaktif' ? 'nonaktif' : 'aktif';
-
-        const res = await apiCall('admin_save_user', {
-          payload: {
-            nama_lengkap,
-            nip_nuptk: cols[iNip] || '-',
-            username,
-            mapel: cols[iMapel] || 'Umum',
-            role: roleVal,
-            status: statusVal,
-            password: cols[iPass] || 'Guru123!'
-          }
-        });
-        if (res.success) added++;
-      }
-
-      showAlert('success', `Berhasil mengimpor ${added} akun dari CSV.`);
-      loadUsers();
-      e.target.value = '';
     });
   </script>
 </body>
