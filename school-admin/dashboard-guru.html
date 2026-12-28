@@ -112,6 +112,8 @@
             <i class="bi ${k.icon} me-2"></i>${k.label}
           </a>
         `).join('')}
+        <a class="nav-link" href="pages/upload.html?kategori=DOKUMEN%20LAINNYA"><i class="bi bi-folder-plus me-2"></i>Dokumen Lainnya</a>
+        <a class="nav-link" href="pages/profil.html"><i class="bi bi-person-gear me-2"></i>Profil Saya</a>
       `;
       document.getElementById('guruNav').innerHTML = html;
       document.getElementById('mobileGuruNavBody').innerHTML = html;
@@ -172,7 +174,22 @@
             </div>
           </div>
         `;
-      }).join('');
+      }).join('') + `
+        <div class="col-sm-6 col-xl-3">
+          <div class="card card-modern p-3 bg-white h-100 d-flex flex-column justify-content-between">
+            <div>
+              <div class="d-flex justify-content-between align-items-center mb-2">
+                <i class="bi bi-folder-plus fs-4 text-primary"></i>
+                <span class="badge bg-secondary-subtle text-secondary">${dashRes.stats?.dokumen_lainnya || 0} file</span>
+              </div>
+              <div class="fw-semibold">Dokumen Lainnya</div>
+              <div class="small text-muted">Tidak dihitung dalam kelengkapan</div>
+            </div>
+            <a href="pages/upload.html?kategori=DOKUMEN%20LAINNYA" class="btn btn-sm btn-outline-primary mt-3">
+              <i class="bi bi-cloud-upload me-1"></i>Kelola & Upload
+            </a>
+          </div>
+        </div>`;
     }
   </script>
 </body>
