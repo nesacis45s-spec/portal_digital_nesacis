@@ -14,8 +14,9 @@
       judul: 'Berkas Penilaian', namaLabel: 'Nama Dokumen',
       fields: ['nama', 'tahun_pelajaran', 'kategori'], slots: [['dokumen', 'Berkas Dokumen']]
     },
-    sas: { judul: 'Sumatif Akhir Semester', fields: ['nama', 'tahun_pelajaran', 'semester', 'kelas'], slots: SLOT_KEGIATAN, catatan: 'Catatan Kegiatan' },
-    saj: { judul: 'Sumatif Akhir Jenjang', fields: ['nama', 'tahun_pelajaran', 'semester', 'kelas'], slots: SLOT_KEGIATAN, catatan: 'Catatan Kegiatan' },
+    sas: { judul: 'ASAS', fields: ['nama', 'tahun_pelajaran', 'semester', 'kelas'], slots: SLOT_KEGIATAN, catatan: 'Catatan Kegiatan' },
+    sat: { judul: 'ASAT', fields: ['nama', 'tahun_pelajaran', 'semester', 'kelas'], slots: SLOT_KEGIATAN, catatan: 'Catatan Kegiatan' },
+    saj: { judul: 'ASAJ', fields: ['nama', 'tahun_pelajaran', 'semester', 'kelas'], slots: SLOT_KEGIATAN, catatan: 'Catatan Kegiatan' },
     tka: { judul: 'Administrasi TKA', fields: ['nama', 'tanggal'], slots: SLOT_KEGIATAN, catatan: 'Catatan Kegiatan' },
     pelaporan: {
       judul: 'Pelaporan Hasil Belajar', fields: ['nama', 'tanggal', 'tahun_pelajaran', 'semester'], catatan: 'Catatan Kejadian',
@@ -103,6 +104,7 @@
               <div class="d-flex justify-content-between align-items-center mt-1">
                 <span class="text-muted text-break">${escapeHtml(f.name)}</span>
                 <span class="text-nowrap">
+                  ${tombol('lihat', r.id, f.fid, 'bi-eye', 'info', 'Lihat')}
                   ${tombol('unduh', r.id, f.fid, 'bi-download', 'primary', 'Unduh')}
                   ${tombol('hapus-file', r.id, f.fid, 'bi-trash', 'danger', 'Hapus berkas')}
                 </span>
@@ -210,10 +212,11 @@
     if (aksi === 'hapus-file' && !confirm('Hapus berkas ini?')) return;
 
     button.disabled = true;
-    const action = { unduh: 'admin_berkas_download', hapus: 'admin_berkas_delete', 'hapus-file': 'admin_berkas_delete_file' }[aksi];
+    const action = { lihat: 'admin_berkas_download', unduh: 'admin_berkas_download', hapus: 'admin_berkas_delete', 'hapus-file': 'admin_berkas_delete_file' }[aksi];
     const res = await apiCall(action, { payload: { id, file_id: fid } });
     button.disabled = false;
     if (!res.success) return showAlert('danger', res.message || 'Proses gagal.');
+    if (aksi === 'lihat') return showFilePreview(res);
     if (aksi === 'unduh') {
       const a = document.createElement('a');
       a.href = `data:${res.mime_type};base64,${res.base64_data}`;
