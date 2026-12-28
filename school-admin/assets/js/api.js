@@ -1,7 +1,8 @@
 async function apiCall(action, payload = {}) {
   const token = localStorage.getItem('si_admin_token');
+  let response;
   try {
-    const response = await fetch(APP_CONFIG.API_URL, {
+    response = await fetch(APP_CONFIG.API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ action, token, ...payload })
@@ -14,7 +15,12 @@ async function apiCall(action, payload = {}) {
     }
     return result;
   } catch (err) {
-    return { success: false, message: 'Gagal terhubung ke server Google Apps Script.' };
+    console.error(`Aksi "${action}" gagal:`, err);
+    // Bedakan permintaan yang diblokir dari balasan yang bukan JSON (halaman error Google)
+    const detail = response
+      ? `balasan server bukan data (HTTP ${response.status}). Periksa kode dan Deploy Apps Script.`
+      : 'permintaan diblokir atau tidak ada koneksi. Periksa akses Deploy (Anyone) dan API_URL.';
+    return { success: false, message: `Gagal terhubung ke server Google Apps Script: ${detail} [${action}]` };
   }
 }
 
