@@ -6,7 +6,7 @@
     { key: 'MEDIA PEMBELAJARAN', label: 'Media Pembelajaran', icon: 'bi-collection-play' }
   ];
   const PREVIEW_MIME = { pdf: 'application/pdf', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', html: 'text/html;charset=utf-8' };
-  const PER_HALAMAN = 9;
+  const PER_HALAMAN = 10;
 
   const el = id => document.getElementById(id);
   let docs = [];

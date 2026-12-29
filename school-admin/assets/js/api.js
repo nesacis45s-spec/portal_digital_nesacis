@@ -1,5 +1,17 @@
+const MASTER_CACHE_KEY = 'si_master_data';
+const MASTER_CACHE_MS = 10 * 60 * 1000;
+// Aksi yang membuat data master di browser perlu diambil ulang
+const MASTER_BERUBAH = ['login', 'logout', 'admin_save_master', 'admin_delete_master', 'update_profile'];
+
 async function apiCall(action, payload = {}) {
   const token = localStorage.getItem('si_admin_token');
+  if (action === 'get_master_data') {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(MASTER_CACHE_KEY));
+      if (saved && saved.token === token && Date.now() - saved.time < MASTER_CACHE_MS) return saved.result;
+    } catch (e) {}
+  }
+  if (MASTER_BERUBAH.includes(action)) sessionStorage.removeItem(MASTER_CACHE_KEY);
   let response;
   try {
     response = await fetch(APP_CONFIG.API_URL, {
@@ -12,6 +24,9 @@ async function apiCall(action, payload = {}) {
       localStorage.removeItem('si_admin_token');
       localStorage.removeItem('si_admin_user');
       window.location.href = window.location.pathname.includes('/pages/') ? '../login.html' : 'login.html';
+    }
+    if (action === 'get_master_data' && result.success) {
+      try { sessionStorage.setItem(MASTER_CACHE_KEY, JSON.stringify({ token, time: Date.now(), result })); } catch (e) {}
     }
     return result;
   } catch (err) {

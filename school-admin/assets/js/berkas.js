@@ -37,6 +37,7 @@
   const modulKey = MODUL[modul] ? modul : 'penilaian';
   let records = [];
   let target = null; // tujuan tombol "Tambah" pada daftar
+  const pager = createPager(el('berkasList'), 10, () => renderList());
 
   function escapeHtml(value) {
     return String(value ?? '')
@@ -82,6 +83,7 @@
     const q = el('searchInput').value.trim().toLowerCase();
     const list = records.filter(r => !q || [r.nama, r.kategori, r.tahun_pelajaran, r.kelas, r.tanggal, r.catatan]
       .some(v => String(v).toLowerCase().includes(q)));
+    const tampil = pager.slice(list);
     if (!list.length) {
       el('berkasList').innerHTML = `<div class="text-center text-muted small py-4">${records.length ? 'Tidak ada yang cocok.' : 'Belum ada dokumen.'}</div>`;
       return;
@@ -89,7 +91,7 @@
     const tombol = (aksi, rid, fid, icon, warna, judul) =>
       `<button type="button" class="btn btn-sm btn-outline-${warna} ms-1" title="${judul}" aria-label="${judul}" data-aksi="${aksi}" data-id="${escapeHtml(rid)}" data-fid="${escapeHtml(fid)}"><i class="bi ${icon}"></i></button>`;
 
-    el('berkasList').innerHTML = list.map(r => {
+    el('berkasList').innerHTML = tampil.map(r => {
       const info = [r.kategori, r.tanggal && new Date(r.tanggal + 'T00:00:00').toLocaleDateString('id-ID'),
         r.tahun_pelajaran, r.semester, r.kelas && `Kelas ${r.kelas}`].filter(Boolean).map(escapeHtml).join(' • ');
       const slots = def.slots.map(([key, label]) => {
@@ -237,7 +239,7 @@
     selesai(gagal, `${files.length} berkas ditambahkan.`);
   });
 
-  el('searchInput').addEventListener('input', renderList);
+  el('searchInput').addEventListener('input', () => { pager.reset(); renderList(); });
   el('btnLogout').addEventListener('click', () => logoutSystem('../login.html'));
 
   if (requireAuth('admin')) {
