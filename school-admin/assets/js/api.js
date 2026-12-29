@@ -13,6 +13,7 @@ async function apiCall(action, payload = {}) {
   }
   if (MASTER_BERUBAH.includes(action)) sessionStorage.removeItem(MASTER_CACHE_KEY);
   let response;
+  sibuk(1);
   try {
     response = await fetch(APP_CONFIG.API_URL, {
       method: 'POST',
@@ -36,6 +37,8 @@ async function apiCall(action, payload = {}) {
       ? `balasan server bukan data (HTTP ${response.status}). Periksa kode dan Deploy Apps Script.`
       : 'permintaan diblokir atau tidak ada koneksi. Periksa akses Deploy (Anyone) dan API_URL.';
     return { success: false, message: `Gagal terhubung ke server Google Apps Script: ${detail} [${action}]` };
+  } finally {
+    sibuk(-1);
   }
 }
 
@@ -58,3 +61,23 @@ function requireAuth(allowedRole = null) {
   }
   return user;
 }
+
+// Garis pemuatan di atas layar selama ada permintaan
+let antrean = 0;
+function sibuk(n) {
+  antrean += n;
+  document.body.classList.toggle('sibuk', antrean > 0);
+}
+
+// Menu bawah untuk ponsel di halaman dashboard
+(function () {
+  const halaman = location.pathname.split('/').pop();
+  const menu = {
+    'dashboard-guru.html': [['dashboard-guru.html', 'house-door', 'Beranda'], ['pages/jurnal.html?menu=daftar', 'journal-richtext', 'Jurnal'], ['pages/upload.html', 'cloud-upload', 'Unggah'], ['pages/profil.html', 'person', 'Profil']],
+    'dashboard-admin.html': [['dashboard-admin.html', 'speedometer2', 'Beranda'], ['pages/monitoring.html', 'clipboard-check', 'Monitoring'], ['pages/data-guru.html', 'people', 'Guru'], ['pages/data-siswa.html', 'mortarboard', 'Siswa']]
+  }[halaman];
+  if (!menu) return;
+  document.body.classList.add('ada-bawah');
+  document.body.insertAdjacentHTML('beforeend', '<nav class="bawah" aria-label="Menu cepat">' +
+    menu.map(([url, ikon, teks]) => `<a href="${url}" class="${url === halaman ? 'active' : ''}"><i class="bi bi-${ikon}"></i>${teks}</a>`).join('') + '</nav>');
+})();

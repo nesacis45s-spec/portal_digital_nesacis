@@ -100,7 +100,7 @@
 
     el('berkasList').innerHTML = tampil.map(r => {
       const info = [def.tampil ? '' : r.kategori, r.tanggal && new Date(r.tanggal + 'T00:00:00').toLocaleDateString('id-ID'),
-        r.tahun_pelajaran, r.semester, r.kelas && `Kelas ${r.kelas}`].filter(Boolean).map(escapeHtml).join(' • ');
+        r.tahun_pelajaran, r.semester, r.kelas && (r.kelas === 'Semua Kelas' ? r.kelas : `Kelas ${r.kelas}`)].filter(Boolean).map(escapeHtml).join(' • ');
       const slots = def.slots.map(([key, label]) => {
         const files = r.files.filter(f => f.slot === key);
         return `
