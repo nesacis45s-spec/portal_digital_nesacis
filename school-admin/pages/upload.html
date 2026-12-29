@@ -146,6 +146,7 @@
   
   <script src="../assets/js/config.js"></script>
   <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/helpers.js"></script>
   <script src="../assets/js/auth.js"></script>
   <script src="../assets/js/popup.js"></script>
   <script>
@@ -304,13 +305,20 @@
       renderDocs(allDocs);
     }
 
+    let docPager = null;
+    let shownDocs = [];
+
     function renderDocs(list) {
       const tbody = document.getElementById('docListBody');
+      if (list !== shownDocs && docPager) docPager.reset();
+      shownDocs = list;
+      docPager = docPager || createPager(tbody.closest('.table-responsive'), 10, () => renderDocs(shownDocs));
+      const tampil = docPager.slice(list);
       if (!list.length) {
         tbody.innerHTML = '<tr><td colspan="4" class="text-center text-muted py-4">Belum ada dokumen pada kategori ini.</td></tr>';
         return;
       }
-      tbody.innerHTML = list.map(d => `
+      tbody.innerHTML = tampil.map(d => `
         <tr>
           <td>
             <div class="fw-semibold">${escapeHtml(d.nama_dokumen)}</div>

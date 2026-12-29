@@ -92,9 +92,9 @@
 
   <script src="../assets/js/config.js"></script>
   <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/helpers.js"></script>
   <script src="../assets/js/auth.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <script>
     const TEMPLATE_HEADERS = ['nisn', 'nis', 'nama_lengkap', 'kelas', 'jenis_kelamin', 'status'];
     // Judul kolom lain yang juga dikenali (tanpa spasi dan tanda baca)
@@ -108,6 +108,7 @@
     };
     const ALL_KELAS = '__semua__';
     let siswaList = [];
+    const pager = createPager(document.getElementById('siswaTableBody').closest('.table-responsive'), 50, () => applyFilters());
 
     const user = requireAuth('admin');
     if (user) loadSiswa();
@@ -159,6 +160,7 @@
       const q = document.getElementById('searchSiswa').value.trim().toLowerCase();
       const kelas = document.getElementById('filterKelas').value;
       if (siswaList.length && !kelas && !q) {
+        pager.slice([]);
         document.getElementById('ringkasanCount').textContent = `Total ${siswaList.length} siswa`;
         return tableMessage('Pilih kelas atau ketik nama, NISN, atau NIS untuk menampilkan data.');
       }
@@ -167,10 +169,11 @@
         (!q || [s.nama_lengkap, s.nisn, s.nis].some(v => v.toLowerCase().includes(q))));
 
       document.getElementById('ringkasanCount').textContent = `Menampilkan ${list.length} dari ${siswaList.length} siswa`;
+      const tampil = pager.slice(list);
       if (!list.length) {
         return tableMessage(siswaList.length ? 'Tidak ada siswa yang cocok.' : 'Belum ada data siswa. Gunakan tombol Impor Excel.');
       }
-      document.getElementById('siswaTableBody').innerHTML = list.map((s, i) => `
+      document.getElementById('siswaTableBody').innerHTML = tampil.map((s, i) => `
         <tr>
           <td>${i + 1}</td>
           <td>${escapeHtml(s.nisn || '-')}</td>
@@ -188,8 +191,8 @@
       `).join('');
     }
 
-    document.getElementById('searchSiswa').addEventListener('input', applyFilters);
-    document.getElementById('filterKelas').addEventListener('change', applyFilters);
+    document.getElementById('searchSiswa').addEventListener('input', () => { pager.reset(); applyFilters(); });
+    document.getElementById('filterKelas').addEventListener('change', () => { pager.reset(); applyFilters(); });
 
     document.getElementById('siswaTableBody').addEventListener('click', async (e) => {
       const btn = e.target.closest('button[data-id]');
@@ -228,8 +231,8 @@
       await loadSiswa();
     });
 
-    document.getElementById('btnTemplate').addEventListener('click', () => {
-      if (!window.XLSX) return showAlert('danger', 'Pustaka Excel gagal dimuat. Periksa koneksi lalu muat ulang halaman.');
+    document.getElementById('btnTemplate').addEventListener('click', async () => {
+      try { await loadXLSX(); } catch (e) { return showAlert('danger', e.message); }
       const ws = XLSX.utils.aoa_to_sheet([TEMPLATE_HEADERS]);
       // Siapkan sel teks supaya angka 0 di depan NISN/NIS tidak hilang
       for (let r = 1; r <= 1000; r++) {
@@ -296,7 +299,7 @@
       btnImport.disabled = true;
 
       try {
-        if (!window.XLSX) throw new Error('Pustaka Excel gagal dimuat. Periksa koneksi lalu muat ulang halaman.');
+        await loadXLSX();
         const rows = parseWorkbook(await file.arrayBuffer());
         if (!rows.length) throw new Error('File tidak berisi data siswa.');
 

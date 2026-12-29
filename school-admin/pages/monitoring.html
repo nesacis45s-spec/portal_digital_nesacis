@@ -76,6 +76,7 @@
 
   <script src="../assets/js/config.js"></script>
   <script src="../assets/js/api.js"></script>
+  <script src="../assets/js/helpers.js"></script>
   <script src="../assets/js/auth.js"></script>
   <script>
     document.getElementById('btnLogout').addEventListener('click', () => logoutSystem('../login.html'));
@@ -92,6 +93,17 @@
     ];
 
     let rowsData = [];
+    let filteredRows = [];
+    const pager = createPager(document.getElementById('monitoringTable').closest('.table-responsive'), 50, () => renderTable(filteredRows));
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
     const user = requireAuth('admin');
     if (user) loadMonitoring();
 
@@ -127,6 +139,7 @@
       });
 
       document.getElementById('ringkasanCount').textContent = `Menampilkan ${filtered.length} dari ${rowsData.length} guru`;
+      filteredRows = filtered;
       renderTable(filtered);
     }
 
@@ -139,15 +152,16 @@
     function renderTable(list) {
       const tbody = document.getElementById('monitoringBody');
       if (!list.length) {
+        pager.slice(list);
         tbody.innerHTML = '<tr><td colspan="11" class="text-center text-muted py-4">Tidak ada data sesuai filter.</td></tr>';
         return;
       }
-      tbody.innerHTML = list.map(r => {
+      tbody.innerHTML = pager.slice(list).map(r => {
         const sk = r.status_kategori || {};
         return `
           <tr>
-            <td class="fw-semibold">${r.nama_guru}</td>
-            <td>${r.mapel || '-'}</td>
+            <td class="fw-semibold">${escapeHtml(r.nama_guru)}</td>
+            <td>${escapeHtml(r.mapel || '-')}</td>
             ${KATEGORI_KEYS.map(k => `<td class="text-center">${badgeStatus(sk[k])}</td>`).join('')}
             <td class="text-center fw-bold text-primary">${r.pct}%</td>
           </tr>
@@ -155,8 +169,8 @@
       }).join('');
     }
 
-    document.getElementById('filterNama').addEventListener('input', applyFilters);
-    document.getElementById('filterStatus').addEventListener('change', applyFilters);
+    document.getElementById('filterNama').addEventListener('input', () => { pager.reset(); applyFilters(); });
+    document.getElementById('filterStatus').addEventListener('change', () => { pager.reset(); applyFilters(); });
 
     document.getElementById('btnExportCsv').addEventListener('click', () => {
       const headers = ['Nama Guru', 'Mapel', ...KATEGORI_KEYS, 'Persentase'];
