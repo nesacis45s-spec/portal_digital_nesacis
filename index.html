@@ -157,6 +157,8 @@ let busy=false,ROLE='';
 $('#main').onclick=()=>stage.classList.add('split');
 document.querySelectorAll('.sp,#adminBtn').forEach(b=>b.onclick=()=>enter(b));
 function enter(btn){
+ // Portal Guru langsung ke Sistem Administrasi Guru
+ if(btn.dataset.role==='guru'){location.href='https://nesacis45s-spec.github.io/portal_digital_nesacis/school-admin/';return}
  if(busy)return;busy=true;
  const r=btn.getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2,d=DATA[btn.dataset.role];
  ROLE=btn.dataset.role;$('#mt').textContent=d.t;$('#ms').textContent=d.s;refreshWho();
