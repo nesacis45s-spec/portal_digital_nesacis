@@ -66,6 +66,11 @@
           </div>
         </div>
 
+        <section id="kalenderSection" class="mb-4 d-none">
+          <h6 class="fw-bold text-primary mb-3">Kalender Pendidikan</h6>
+          <div class="row g-3" id="kalenderList"></div>
+        </section>
+
         <h6 class="fw-bold text-primary mb-3">Modul Upload per Kategori</h6>
         <div class="row g-3" id="categoryGrid"></div>
       </main>
@@ -83,6 +88,7 @@
   <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
   <script src="assets/js/config.js"></script>
   <script src="assets/js/api.js"></script>
+  <script src="assets/js/preview.js"></script>
   <script>
     const KATEGORI = [
       { key: 'MATERI PEMBELAJARAN', label: 'Materi Pembelajaran', icon: 'bi-book' },
@@ -102,11 +108,23 @@
       document.getElementById('sidebarMapel').textContent = user.mapel || 'Guru Mapel';
       renderNav();
       loadGuruDashboard();
+      loadKalender();
     }
 
     function renderNav() {
       const html = `
         <a class="nav-link active" href="dashboard-guru.html"><i class="bi bi-house-door me-2"></i>Dashboard</a>
+        <a class="nav-link" data-bs-toggle="collapse" href="#menuJurnal-__ID__" role="button" aria-expanded="false" aria-controls="menuJurnal-__ID__">
+          <i class="bi bi-journal-richtext me-2"></i>Jurnal Pembelajaran<i class="bi bi-chevron-down ms-2 small"></i>
+        </a>
+        <div class="collapse ps-4" id="menuJurnal-__ID__">
+          <nav class="nav flex-column">
+            <a class="nav-link" href="pages/jurnal.html?menu=jadwal"><i class="bi bi-dot me-1"></i>Jadwal Mengajar</a>
+            <a class="nav-link" href="pages/jurnal.html?menu=daftar"><i class="bi bi-dot me-1"></i>Daftar Jurnal</a>
+            <a class="nav-link" href="pages/jurnal.html?menu=rekap"><i class="bi bi-dot me-1"></i>Rekapitulasi</a>
+            <a class="nav-link" href="pages/jurnal.html?menu=refleksi"><i class="bi bi-dot me-1"></i>Catatan/Refleksi</a>
+          </nav>
+        </div>
         ${KATEGORI.map(k => `
           <a class="nav-link" href="pages/upload.html?kategori=${encodeURIComponent(k.key)}">
             <i class="bi ${k.icon} me-2"></i>${k.label}
@@ -115,14 +133,58 @@
         <a class="nav-link" href="pages/upload.html?kategori=DOKUMEN%20LAINNYA"><i class="bi bi-folder-plus me-2"></i>Dokumen Lainnya</a>
         <a class="nav-link" href="pages/profil.html"><i class="bi bi-person-gear me-2"></i>Profil Saya</a>
       `;
-      document.getElementById('guruNav').innerHTML = html;
-      document.getElementById('mobileGuruNavBody').innerHTML = html;
+      // ID collapse harus berbeda antara sidebar dan menu ponsel
+      document.getElementById('guruNav').innerHTML = html.replaceAll('__ID__', 'side');
+      document.getElementById('mobileGuruNavBody').innerHTML = html.replaceAll('__ID__', 'mobile');
     }
 
     document.getElementById('btnLogout').addEventListener('click', async () => {
       await apiCall('logout');
       localStorage.clear();
       window.location.href = 'login.html';
+    });
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    async function loadKalender() {
+      const res = await apiCall('get_kalender');
+      if (!res.success || !res.data.length) return;
+      document.getElementById('kalenderList').innerHTML = res.data.map(k => `
+        <div class="col-md-6">
+          <div class="card card-modern p-3 bg-white h-100 d-flex flex-row align-items-center gap-3">
+            <i class="bi bi-calendar3 fs-3 text-primary"></i>
+            <div class="flex-grow-1">
+              <div class="fw-semibold text-break">${escapeHtml(k.nama)}</div>
+              <div class="small text-muted">TP ${escapeHtml(k.tahun_pelajaran)} • ${escapeHtml(k.semester)}</div>
+            </div>
+            <div class="text-nowrap">
+              <button type="button" class="btn btn-sm btn-outline-primary" data-aksi="lihat" data-id="${escapeHtml(k.id)}"><i class="bi bi-eye me-1"></i>Lihat</button>
+              <button type="button" class="btn btn-sm btn-primary" data-aksi="unduh" data-id="${escapeHtml(k.id)}" title="Unduh" aria-label="Unduh"><i class="bi bi-download"></i></button>
+            </div>
+          </div>
+        </div>`).join('');
+      document.getElementById('kalenderSection').classList.remove('d-none');
+    }
+
+    document.getElementById('kalenderList').addEventListener('click', async e => {
+      const button = e.target.closest('button[data-aksi]');
+      if (!button) return;
+      button.disabled = true;
+      const res = await apiCall('download_kalender', { id: button.dataset.id });
+      button.disabled = false;
+      if (!res.success) return alert(res.message);
+      if (button.dataset.aksi === 'lihat') return showFilePreview(res);
+      const a = document.createElement('a');
+      a.href = `data:${res.mime_type};base64,${res.base64_data}`;
+      a.download = res.file_name;
+      a.click();
     });
 
     async function loadGuruDashboard() {
