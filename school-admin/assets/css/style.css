@@ -73,3 +73,22 @@ body.sibuk::after { content: ""; position: fixed; top: 0; left: 0; height: 3px; 
 .sidebar .offcanvas-body .bi-chevron-down { margin-left: auto !important; }
 .laci-kaki { padding: .75rem 1rem calc(.75rem + env(safe-area-inset-bottom)); border-top: 1px solid rgba(255,255,255,.2); }
 .laci-kaki .btn { min-height: 50px; font-size: 1.075rem; font-weight: 600; color: #b91c1c; }
+
+/* Versi 6: menu ponsel berlatar putih agar mudah dibaca */
+.menu-judul { font-weight: 700; font-size: .85rem; margin: .9rem .75rem .35rem; opacity: .75; }
+.offcanvas.sidebar { width: min(84vw, 330px); background: #fff; color: #1e293b !important; }
+.offcanvas.sidebar .offcanvas-header { background: linear-gradient(135deg, #1e3a8a, #2563eb); color: #fff; gap: .75rem; min-height: 84px; }
+.offcanvas.sidebar .offcanvas-title { font-size: 1.15rem; line-height: 1.35; }
+.offcanvas.sidebar .offcanvas-body .nav-link { color: #1e293b; font-size: 1.1rem; font-weight: 500; min-height: 52px; padding: .65rem .75rem; margin-bottom: 2px; border-radius: 12px; }
+.offcanvas.sidebar .offcanvas-body .nav-link > i:first-child { flex: 0 0 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; background: #eff6ff; color: #1d4ed8; font-size: 1.2rem; }
+.offcanvas.sidebar .offcanvas-body .nav-link.active, .offcanvas.sidebar .offcanvas-body .nav-link:active { background: #dbeafe; color: #1e3a8a; font-weight: 700; padding-left: .75rem; }
+.offcanvas.sidebar .laci-kaki { border-top: 1px solid #e2e8f0; }
+.offcanvas.sidebar .laci-kaki .btn { background: #fef2f2; border-color: #fecaca; }
+.versi { text-align: center; font-size: .75rem; color: #94a3b8; margin-top: .4rem; }
+
+/* Versi 7: halaman tidak boleh melebar melewati layar HP */
+html, body { max-width: 100%; overflow-x: hidden; }
+body > .d-flex > .flex-grow-1 { min-width: 0; }
+.row > *, .chart-box, .text-truncate { min-width: 0; }
+.chart-box canvas { max-width: 100%; }
+.offcanvas.sidebar { top: 0; bottom: 0; height: auto; }
