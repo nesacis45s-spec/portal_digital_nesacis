@@ -10,6 +10,10 @@
     ['berita_acara', 'Berita Acara']
   ];
   const MODUL = {
+    kalender: {
+      judul: 'Kalender Pendidikan', namaLabel: 'Nama Dokumen', tampil: true, ext: ['pdf', 'jpg', 'png'], maksFile: 1,
+      fields: ['nama', 'tahun_pelajaran', 'semester'], slots: [['dokumen', 'Berkas Kalender (PDF, JPG, PNG)']]
+    },
     penilaian: {
       judul: 'Berkas Penilaian', namaLabel: 'Nama Dokumen',
       fields: ['nama', 'tahun_pelajaran', 'kategori'], slots: [['dokumen', 'Berkas Dokumen']]
@@ -71,11 +75,14 @@
     const slot = ([key, label]) => `
       <div class="mb-3">
         <label class="form-label small fw-semibold" for="s-${key}">Upload ${label}${def.slots.length === 1 ? ' *' : ''}</label>
-        <input type="file" id="s-${key}" data-slot="${key}" class="form-control form-control-sm" multiple ${def.slots.length === 1 ? 'required' : ''}>
+        <input type="file" id="s-${key}" data-slot="${key}" class="form-control form-control-sm" ${def.maksFile === 1 ? '' : 'multiple'} ${def.ext ? `accept="${def.ext.map(x => '.' + x).join(',')}"` : ''} ${def.slots.length === 1 ? 'required' : ''}>
       </div>`;
     el('formFields').innerHTML = def.fields.map(field).join('') + def.slots.map(slot).join('') +
       (def.catatan ? `<div class="mb-3"><label class="form-label small fw-semibold" for="f-catatan">${def.catatan}</label>
-        <textarea id="f-catatan" class="form-control" rows="3"></textarea></div>` : '');
+        <textarea id="f-catatan" class="form-control" rows="3"></textarea></div>` : '') +
+      (def.tampil ? `<div class="form-check form-switch mb-3">
+        <input class="form-check-input" type="checkbox" role="switch" id="f-tampil" checked>
+        <label class="form-check-label small" for="f-tampil">Tampilkan di dashboard guru</label></div>` : '');
     el('btnSave').disabled = false;
   }
 
@@ -92,7 +99,7 @@
       `<button type="button" class="btn btn-sm btn-outline-${warna} ms-1" title="${judul}" aria-label="${judul}" data-aksi="${aksi}" data-id="${escapeHtml(rid)}" data-fid="${escapeHtml(fid)}"><i class="bi ${icon}"></i></button>`;
 
     el('berkasList').innerHTML = tampil.map(r => {
-      const info = [r.kategori, r.tanggal && new Date(r.tanggal + 'T00:00:00').toLocaleDateString('id-ID'),
+      const info = [def.tampil ? '' : r.kategori, r.tanggal && new Date(r.tanggal + 'T00:00:00').toLocaleDateString('id-ID'),
         r.tahun_pelajaran, r.semester, r.kelas && `Kelas ${r.kelas}`].filter(Boolean).map(escapeHtml).join(' • ');
       const slots = def.slots.map(([key, label]) => {
         const files = r.files.filter(f => f.slot === key);
@@ -100,7 +107,7 @@
           <div class="border-top py-2">
             <div class="d-flex justify-content-between align-items-center">
               <span class="fw-semibold">${label}</span>
-              <button type="button" class="btn btn-sm btn-link p-0" data-aksi="tambah" data-id="${escapeHtml(r.id)}" data-fid="${key}"><i class="bi bi-plus-lg"></i> Tambah</button>
+              ${def.maksFile && files.length >= def.maksFile ? '' : `<button type="button" class="btn btn-sm btn-link p-0" data-aksi="tambah" data-id="${escapeHtml(r.id)}" data-fid="${key}"><i class="bi bi-plus-lg"></i> Tambah</button>`}
             </div>
             ${files.length ? files.map(f => `
               <div class="d-flex justify-content-between align-items-center mt-1">
@@ -122,6 +129,9 @@
             </div>
             <div>${tombol('hapus', r.id, '', 'bi-trash', 'danger', 'Hapus seluruh data ini')}</div>
           </div>
+          ${def.tampil ? `<div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" role="switch" id="t-${escapeHtml(r.id)}" data-tampil="${escapeHtml(r.id)}" ${r.kategori === 'tampil' ? 'checked' : ''}>
+            <label class="form-check-label" for="t-${escapeHtml(r.id)}">Tampil di dashboard guru</label></div>` : ''}
           ${slots}
           ${r.catatan ? `<div class="border-top pt-2"><span class="fw-semibold">${def.catatan || 'Catatan'}:</span> <span style="white-space: pre-wrap;">${escapeHtml(r.catatan)}</span></div>` : ''}
         </div>`;
@@ -148,7 +158,7 @@
   function cekBerkas(files) {
     for (const file of files) {
       const ext = file.name.split('.').pop().toLowerCase();
-      if (!APP_CONFIG.ALLOWED_EXT.includes(ext)) return `Format .${ext} tidak diizinkan (${file.name}).`;
+      if (!(def.ext || APP_CONFIG.ALLOWED_EXT).includes(ext)) return `Format .${ext} tidak diizinkan (${file.name}).`;
       if (file.size > BATAS_TEKNIS_MB * 1048576) return `${file.name} melebihi ${BATAS_TEKNIS_MB} MB, batas teknis Google Apps Script.`;
     }
     return '';
@@ -189,6 +199,7 @@
     el('btnSave').disabled = true;
     const payload = { modul: modulKey };
     [...def.fields, 'catatan'].forEach(k => payload[k] = el(`f-${k}`) ? el(`f-${k}`).value.trim() : '');
+    if (def.tampil) payload.kategori = el('f-tampil').checked ? 'tampil' : 'sembunyi';
     const res = await apiCall('admin_berkas_save', { payload });
     if (res.success) {
       const gagal = await uploadFiles(res.id, queue);
@@ -207,6 +218,8 @@
     const { aksi, id, fid } = button.dataset;
     if (aksi === 'tambah') {
       target = { id, slot: fid };
+      el('addFileInput').multiple = def.maksFile !== 1;
+      el('addFileInput').accept = def.ext ? def.ext.map(x => '.' + x).join(',') : '';
       el('addFileInput').value = '';
       return el('addFileInput').click();
     }
@@ -226,6 +239,15 @@
       return a.click();
     }
     showAlert('success', res.message);
+    await loadList();
+  });
+
+  el('berkasList').addEventListener('change', async e => {
+    const toggle = e.target.closest('input[data-tampil]');
+    if (!toggle) return;
+    toggle.disabled = true;
+    const res = await apiCall('admin_berkas_set_tampil', { payload: { id: toggle.dataset.tampil, tampil: toggle.checked } });
+    showAlert(res.success ? 'success' : 'danger', res.message || 'Gagal mengubah tampilan.');
     await loadList();
   });
 
