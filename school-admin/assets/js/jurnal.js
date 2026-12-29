@@ -3,7 +3,10 @@
   const el = id => document.getElementById(id);
   const KEHADIRAN = ['Hadir', 'Sakit', 'Izin', 'Alpa'];
   const WARNA = { Hadir: 'success', Sakit: 'warning', Izin: 'info', Alpa: 'danger' };
-  const NILAI = [['sikap', 'Sikap'], ['keaktifan', 'Keaktifan'], ['sumatif', 'Sumatif']];
+  const PREDIKAT = ['Sangat Baik', 'Baik', 'Cukup', 'Kurang'];
+  // [kunci, label, berupa pilihan predikat]
+  const NILAI = [['sikap', 'Sikap', true], ['keaktifan', 'Keaktifan', true], ['tugas', 'Tugas', false], ['sumatif', 'Sumatif', false]];
+  const angkaValid = v => v === '' || (Number(v) >= 0 && Number(v) <= 100);
   const menu = new URLSearchParams(window.location.search).get('menu');
   const aktif = ['jadwal', 'daftar', 'rekap', 'refleksi'].includes(menu) ? menu : 'jadwal';
 
@@ -139,15 +142,33 @@
     renderJurnal();
   }
 
-  const kosong = s => ({ id_siswa: s.id_siswa, nama: s.nama, kehadiran: '', catatan: '', sikap: '', keaktifan: '', sumatif: '' });
+  const kosong = s => ({ id_siswa: s.id_siswa, nama: s.nama, kehadiran: '', catatan: '', sikap: '', keaktifan: '', tugas: '', sumatif: '' });
+
+  function pilihanPredikat(value) {
+    const items = value && !PREDIKAT.includes(value) ? [value, ...PREDIKAT] : PREDIKAT;
+    return '<option value="">Pilih...</option>' +
+      items.map(p => `<option value="${escapeHtml(p)}" ${p === value ? 'selected' : ''}>${escapeHtml(p)}</option>`).join('');
+  }
+
+  // Judul kolom nilai beserta isian "Set Semua"
+  function judulNilai([key, label, predikat]) {
+    const isian = predikat
+      ? `<select class="form-select form-select-sm" data-semua="${key}" aria-label="Nilai ${label} untuk semua siswa">${pilihanPredikat('')}</select>`
+      : `<input type="text" inputmode="decimal" class="form-control form-control-sm" data-semua="${key}" placeholder="0-100" aria-label="Nilai ${label} untuk semua siswa">`;
+    return `<th style="min-width: ${predikat ? 150 : 120}px;">
+      <div class="mb-1">${label}${predikat ? '' : ' (0-100)'}</div>
+      ${isian}
+      <button type="button" class="btn btn-sm btn-outline-primary w-100 mt-1" data-set="${key}">Set Semua</button>
+    </th>`;
+  }
   const badge = k => k ? `<span class="badge bg-${WARNA[k]}-subtle text-dark ms-1">${k}</span>` : '<span class="badge bg-secondary-subtle text-secondary ms-1">Belum diisi</span>';
 
   function renderSiswa() {
     el('tabAbsensi').className = `btn ${view === 'absensi' ? 'btn-primary' : 'btn-outline-primary'}`;
     el('tabNilai').className = `btn ${view === 'nilai' ? 'btn-primary' : 'btn-outline-primary'}`;
     el('btnSemuaHadir').classList.toggle('d-none', view !== 'absensi');
-    const kolom = view === 'absensi' ? ['Kehadiran', 'Catatan'] : NILAI.map(n => n[1] + ' (0-100)');
-    el('siswaHead').innerHTML = `<tr><th>No</th><th>Nama Siswa</th>${kolom.map(k => `<th>${k}</th>`).join('')}</tr>`;
+    const kolom = view === 'absensi' ? ['<th>Kehadiran</th>', '<th>Catatan</th>'] : NILAI.map(judulNilai);
+    el('siswaHead').innerHTML = `<tr><th>No</th><th>Nama Siswa</th>${kolom.join('')}</tr>`;
     if (!siswa.length) {
       el('siswaBody').innerHTML = rowMessage(kolom.length + 2, el('kelas').value ? 'Tidak ada siswa aktif di kelas ini.' : 'Pilih kelas untuk menampilkan siswa.');
       return;
@@ -162,8 +183,9 @@
         <td style="min-width: 190px;">
           <button type="button" class="btn btn-sm ${s.catatan ? 'btn-primary' : 'btn-outline-primary'}" data-catatan="${i}"><i class="bi bi-chat-left-text me-1"></i>Catatan</button>
           <input type="text" class="form-control form-control-sm mt-1 ${s.catatan || s.buka ? '' : 'd-none'}" data-field="catatan" data-i="${i}" value="${escapeHtml(s.catatan)}" maxlength="500" placeholder="Catatan siswa" aria-label="Catatan ${escapeHtml(s.nama)}">
-        </td>` : NILAI.map(([key, label]) => `
-        <td><input type="number" min="0" max="100" step="any" class="form-control form-control-sm" style="min-width: 80px;" data-field="${key}" data-i="${i}" value="${escapeHtml(s[key])}" aria-label="${label} ${escapeHtml(s.nama)}"></td>`).join('');
+        </td>` : NILAI.map(([key, label, predikat]) => predikat ? `
+        <td><select class="form-select form-select-sm" data-field="${key}" data-i="${i}" aria-label="${label} ${escapeHtml(s.nama)}">${pilihanPredikat(s[key])}</select></td>` : `
+        <td><input type="number" min="0" max="100" step="any" class="form-control form-control-sm" data-field="${key}" data-i="${i}" value="${escapeHtml(s[key])}" aria-label="${label} ${escapeHtml(s.nama)}"></td>`).join('');
       return `<tr><td>${i + 1}</td><td><span class="fw-semibold">${escapeHtml(s.nama)}</span>${badge(s.kehadiran)}</td>${cells}</tr>`;
     }).join('');
   }
@@ -239,6 +261,32 @@
     renderSiswa();
   });
 
+  function setSemua(key) {
+    const [, label, predikat] = NILAI.find(n => n[0] === key);
+    const value = el('siswaHead').querySelector(`[data-semua="${key}"]`).value.trim().replace(',', '.');
+    if (!siswa.length) return showAlert('warning', 'Pilih kelas terlebih dahulu.');
+    if (value === '') return showAlert('warning', `Isi dulu nilai ${label} di judul kolom.`);
+    if (!predikat && !angkaValid(value)) return showAlert('danger', `Nilai ${label} harus 0 sampai 100.`);
+    // Konfirmasi agar nilai yang sudah diisi berbeda tidak tertimpa tanpa sengaja
+    if (siswa.some(s => s[key] !== '' && s[key] !== value) && !confirm(`Ganti semua nilai ${label} yang sudah diisi?`)) return;
+    hideAlert();
+    siswa.forEach(s => s[key] = value);
+    berubah = true;
+    renderSiswa();
+  }
+
+  el('siswaHead').addEventListener('click', e => {
+    const button = e.target.closest('button[data-set]');
+    if (button) setSemua(button.dataset.set);
+  });
+  // Enter pada isian "Set Semua" tidak boleh langsung menyimpan jurnal
+  el('siswaHead').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && e.target.dataset.semua) {
+      e.preventDefault();
+      setSemua(e.target.dataset.semua);
+    }
+  });
+
   el('siswaBody').addEventListener('click', e => {
     const hadir = e.target.closest('button[data-hadir]');
     if (hadir) {
@@ -264,7 +312,7 @@
   el('jurnalForm').addEventListener('submit', async e => {
     e.preventDefault();
     // Nilai di tab yang tidak sedang tampil juga harus diperiksa
-    const salah = siswa.find(s => NILAI.some(([k]) => s[k] !== '' && !(Number(s[k]) >= 0 && Number(s[k]) <= 100)));
+    const salah = siswa.find(s => NILAI.some(([k, , predikat]) => !predikat && !angkaValid(s[k])));
     if (salah) return showAlert('danger', `Nilai ${salah.nama} harus 0 sampai 100.`);
 
     el('btnSimpanJurnal').disabled = true;
