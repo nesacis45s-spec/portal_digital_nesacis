@@ -48,7 +48,10 @@
     <section id="sec-daftar" class="d-none">
       <div id="jurnalListCard" class="card card-modern p-4 bg-white">
         <div class="d-flex justify-content-between align-items-center gap-2 mb-3">
-          <h6 class="fw-bold text-primary mb-0">Daftar Jurnal</h6>
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <h6 class="fw-bold text-primary mb-0">Daftar Jurnal</h6>
+            <select id="periode" class="form-select form-select-sm w-auto" aria-label="Semester" disabled></select>
+          </div>
           <button type="button" id="btnTambahJurnal" class="btn btn-sm btn-primary" disabled><i class="bi bi-plus-lg me-1"></i>Tambah Jurnal</button>
         </div>
         <div class="table-responsive">
