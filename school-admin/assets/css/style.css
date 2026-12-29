@@ -29,3 +29,35 @@ body {
   background: #dbeafe;
   border-color: var(--si-blue-dark);
 }
+
+/* Penyegaran tampilan: warna utama tetap, animasi hanya sebagai respons */
+.card, .card-modern, .stat-card { border-radius: 16px; box-shadow: 0 1px 3px rgba(30,58,138,.08), 0 6px 20px rgba(30,58,138,.05); }
+.card { border-color: #e0eaff; }
+.stat-card { border-top: 3px solid var(--si-blue); }
+.btn { border-radius: 10px; transition: transform .12s, background-color .15s; }
+.btn:active { transform: scale(.96); }
+.form-control, .form-select { border-radius: 10px; }
+.sidebar .nav-link { transition: background-color .15s, padding-left .15s; }
+.sidebar .nav-link:hover { padding-left: 1.25rem; }
+a:has(> .stat-card), .stat-card:has(.stretched-link) { transition: transform .15s; }
+.stat-card:has(.stretched-link):active { transform: scale(.98); }
+nav.navbar.sticky-top, header.sticky-top { box-shadow: 0 2px 12px rgba(30,58,138,.08); }
+.chips { display: flex; gap: .5rem; overflow-x: auto; padding-bottom: .75rem; }
+.chips .btn { flex: 0 0 auto; }
+.modal.fade .modal-dialog { transition: transform .2s; }
+body.sibuk::after { content: ""; position: fixed; top: 0; left: 0; height: 3px; width: 40%; background: #60a5fa; z-index: 2000; animation: muat 1s ease-in-out infinite; }
+@keyframes muat { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+.bawah { display: none; }
+@media (max-width: 991.98px) {
+  main.p-4 { padding: 1rem !important; }
+  .card.p-4 { padding: 1rem !important; }
+  .btn-sm { min-height: 38px; }
+  .form-control, .form-select { font-size: 16px; }
+  .chart-box { height: 230px; }
+  body.ada-bawah { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+  .bawah { display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 1030; background: #fff; border-top: 1px solid #dbeafe; padding-bottom: env(safe-area-inset-bottom); }
+  .bawah a { flex: 1; text-align: center; padding: .5rem 0; font-size: .72rem; text-decoration: none; color: #64748b; }
+  .bawah i { display: block; font-size: 1.3rem; }
+  .bawah a.active { color: var(--si-blue); font-weight: 700; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::after { animation: none !important; transition: none !important; } }
