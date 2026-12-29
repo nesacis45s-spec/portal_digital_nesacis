@@ -16,6 +16,7 @@
   let jurnal = [];
   let siswa = [];       // isian absensi & nilai pada form
   let editJurnalId = '';
+  let periode = '';     // semester yang sedang ditampilkan, mis. 2026-1
   let editJadwalId = '';
   let view = 'absensi';
   let berubah = false;
@@ -133,12 +134,18 @@
   }
 
   async function loadJurnal() {
-    const res = await apiCall('jurnal_list');
+    el('periode').disabled = true;
+    const res = await apiCall('jurnal_list', { payload: { periode } });
     if (!res.success) {
       el('jurnalBody').innerHTML = rowMessage(6, 'Jurnal belum bisa dimuat.');
       return showAlert('danger', res.message);
     }
     jurnal = res.data;
+    periode = res.periode;
+    el('periode').innerHTML = res.daftar_periode
+      .map(p => `<option value="${escapeHtml(p.kode)}">${escapeHtml(p.label)}</option>`).join('');
+    el('periode').value = periode;
+    el('periode').disabled = false;
     renderJurnal();
   }
 
@@ -219,7 +226,7 @@
     let item = null;
     let tersimpan = [];
     if (id) {
-      const res = await apiCall('jurnal_detail', { payload: { id } });
+      const res = await apiCall('jurnal_detail', { payload: { id, periode } });
       if (!res.success) return showAlert('danger', res.message);
       item = res.data;
       tersimpan = res.siswa;
@@ -317,7 +324,7 @@
 
     el('btnSimpanJurnal').disabled = true;
     const res = await apiCall('jurnal_save', { payload: {
-      id: editJurnalId, tanggal: el('tanggal').value, jam_ke: el('jamKe').value.trim(), mapel: el('mapel').value,
+      id: editJurnalId, periode, tanggal: el('tanggal').value, jam_ke: el('jamKe').value.trim(), mapel: el('mapel').value,
       kelas: el('kelas').value, materi: el('materi').value.trim(), kejadian: el('kejadian').value.trim(),
       tindak_lanjut: el('tindakLanjut').value.trim(), siswa
     } });
@@ -326,6 +333,8 @@
     berubah = false;
     tampilForm(false);
     showAlert('success', res.message);
+    periode = res.periode; // tampilkan semester sesuai tanggal jurnal
+    if (jurnalPager) jurnalPager.reset();
     loadJurnal();
   });
 
@@ -340,8 +349,14 @@
     }
     if (!confirm('Hapus jurnal ini beserta absensi dan nilainya?')) return;
     button.disabled = true;
-    const res = await apiCall('jurnal_delete', { payload: { id: button.dataset.id } });
+    const res = await apiCall('jurnal_delete', { payload: { id: button.dataset.id, periode } });
     showAlert(res.success ? 'success' : 'danger', res.message);
+    loadJurnal();
+  });
+
+  el('periode').addEventListener('change', () => {
+    periode = el('periode').value;
+    if (jurnalPager) jurnalPager.reset();
     loadJurnal();
   });
 
