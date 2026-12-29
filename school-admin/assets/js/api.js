@@ -81,3 +81,11 @@ function sibuk(n) {
   document.body.insertAdjacentHTML('beforeend', '<nav class="bawah" aria-label="Menu cepat">' +
     menu.map(([url, ikon, teks]) => `<a href="${url}" class="${url === halaman ? 'active' : ''}"><i class="bi bi-${ikon}"></i>${teks}</a>`).join('') + '</nav>');
 })();
+
+// Tombol Keluar di menu ponsel menjalankan tombol Keluar utama
+document.addEventListener('click', e => {
+  const tombol = e.target.closest('.btn-keluar');
+  if (!tombol) return;
+  tombol.disabled = true;
+  document.getElementById('btnLogout').click();
+});
